@@ -28,6 +28,8 @@
     - Reordered `README.md` (Quick Start -> Visual Architecture -> Problem & Solution -> Structure -> Verification & Metrics -> Stack & Limits) and replaced the 3 previous diagrams with 4 updated Mermaid diagrams.
 13. **"Add Night Mode toggle button directly on the StartScreen card and publish clean repository history under `jagtapgargi568-beep/prompt-war-X-syntax-squad-`."**
     - Added first-page Night Mode / Light Mode toggle inside `StartScreen.tsx` synced with `ThemeProvider`, added StartScreen toggle test assertions in `tests/theme.test.tsx`, and synced repo links for `jagtapgargi568-beep/prompt-war-X-syntax-squad-`.
+14. **"Refresh Mermaid diagrams, configure GitHub repository description and topics, and tag release `v1.0.0`."**
+    - Replaced diagrams in `README.md` (added Agent Trio `classDiagram` and Plan Health Score guardrail flow) and `docs/ARCHITECTURE.md`, set repository About metadata + topic tags, and created annotated release tag `v1.0.0`.
 
 ---
 

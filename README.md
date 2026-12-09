@@ -3,6 +3,7 @@
 # Event Manager — The Agent Trio
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-ea580c.svg)](LICENSE)
+[![Release](https://img.shields.io/badge/Tag-v1.0.0-ea580c.svg)](https://github.com/jagtapgargi568-beep/prompt-war-X-syntax-squad-/releases/tag/v1.0.0)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](tsconfig.json)
 [![React](https://img.shields.io/badge/React-19-61dafb.svg)](package.json)
 [![Coverage](https://img.shields.io/badge/Coverage-91.59%25_Stmts-16a34a.svg)](coverage/coverage-summary.json)
@@ -32,58 +33,72 @@ Without API keys configured on the server, every run seamlessly uses the clearly
 
 ## 2. Visual Architecture & Agent Workflows
 
-### A. Layered System & Theme Architecture
+### A. Agent Trio Contracts & Validation Hierarchy
 
 ```mermaid
-flowchart TB
-    subgraph UI["Frontend (React 19 + Tailwind v4)"]
-        T["Pre-Paint Theme Init (public/theme-init.js + ThemeProvider)"]
-        S["3 Screens (StartScreen -> WorkingScreen -> ResultScreen)"]
-        E["Light-Locked Exports (event-pdf.ts & event-ics.ts)"]
-    end
+classDiagram
+    class TheMastermind {
+        +decomposeBrief(EventInput) MastermindOutput
+        +rulesPerStep: 3 to 5
+    }
+    class TheWorkhorse {
+        +buildStepDraft(step, approved, issues) StepItems
+        +fixesAllReportedIssues()
+    }
+    class CodeValidators {
+        +runScheduleCodeChecks()
+        +runBudgetCodeChecks()
+        +runChecklistCodeChecks()
+    }
+    class DevilsAdvocate {
+        +auditDraft(step, output) DevilsAdvocateOutput
+        +failsOnCriticalOrMajor()
+    }
 
-    subgraph CORE["Orchestration & Deterministic Core"]
-        O["Orchestrator + TtlCache (src/engine/orchestrator.ts)"]
-        M["Plain-Code Math & Validators (src/lib/plan-math.ts, validators.ts)"]
-    end
-
-    subgraph API["Serverless AI Proxy (/api/agent.ts)"]
-        R["Zod Body Guard + SlidingWindowRateLimiter"]
-        P["Gemini Primary -> OpenAI Backup -> Demo Fallback"]
-    end
-
-    S --> O
-    O --> M
-    O --> R
-    R --> P
-    T -.->|"System / Light / Dark"| S
-    S --> E
+    TheMastermind --> TheWorkhorse : "Assigns schedule, budget, checklist"
+    TheWorkhorse --> CodeValidators : "Pre-checked with Zod + math"
+    CodeValidators --> DevilsAdvocate : "Forwards code issues + draft"
+    DevilsAdvocate --> TheWorkhorse : "Rework feedback (max 3 rounds)"
 ```
 
-### B. Three-Screen State & Rework Lifecycle
+### B. Three-Screen State & Night Mode Flow
 
 ```mermaid
 stateDiagram-v2
-    [*] --> StartScreen: Enter brief or pick sample chip
+    [*] --> StartScreen: Configure brief + Night Mode toggle
     StartScreen --> WorkingScreen: validateEventInput() passes
-    WorkingScreen --> MastermindPlan: Decompose into schedule, budget, checklist
-    MastermindPlan --> StepLoop: Start next step
+    WorkingScreen --> StepLoop: Mastermind plans 3 steps
 
     state StepLoop {
         [*] --> WorkhorseDraft
-        WorkhorseDraft --> DeterministicChecks: Schedule overlap, INR cap, due dates
-        DeterministicChecks --> DevilsAdvocateReview: Pass issues + draft
-        DevilsAdvocateReview --> WorkhorseDraft: Critical/Major issues (round < 3)
-        DevilsAdvocateReview --> StepApproved: Pass or round 3 flagged
+        WorkhorseDraft --> DeterministicChecks: Timings, budget cap, due dates
+        DeterministicChecks --> DevilsAdvocateReview: Soft-risk audit
+        DevilsAdvocateReview --> WorkhorseDraft: Critical/Major (round < 3)
+        DevilsAdvocateReview --> StepReady: Pass or round 3 flagged
     }
 
     StepLoop --> ResultScreen: All 3 steps complete
-    ResultScreen --> WorkingScreen: Human requests targeted step revision
-    ResultScreen --> FinalApproved: Human clicks Approve
-    FinalApproved --> [*]
+    ResultScreen --> WorkingScreen: Targeted step revision
+    ResultScreen --> LightExports: Approve -> PDF / ICS / MD / JSON
+    LightExports --> [*]
 ```
 
-### C. Targeted Revision & Parallel Re-Validation
+### C. Deterministic Guardrails & Plan Health Score
+
+```mermaid
+flowchart LR
+    D["Workhorse JSON Draft"] --> Z{"Zod Schema Valid?"}
+    Z -->|Invalid| R1["1 Automatic JSON Retry"]
+    Z -->|Valid| C1["Schedule: end > start & zero overlap"]
+    C1 --> C2["Budget: spend <= INR cap & 5-10% reserve"]
+    C2 --> C3["Checklist: owner & due <= event date"]
+    C3 --> DA["Devil's Advocate Review"]
+    DA -->|Blocking Issue| PEN["Health Score dips -> Log Problem"]
+    PEN --> D
+    DA -->|Verified Pass| REC["Issues marked Fixed -> Health Score rises (to 100)"]
+```
+
+### D. Targeted Revision & Parallel Re-Validation
 
 ```mermaid
 sequenceDiagram
@@ -103,20 +118,6 @@ sequenceDiagram
     end
     V-->>R: Updated Mistakes Log, Health Score & outputs
     R-->>H: Present updated plan at fixed Approve bar
-```
-
-### D. Resilient Proxy & Caching Pipeline
-
-```mermaid
-flowchart LR
-    C["callAgentJson()"] --> H{"In-Memory TtlCache Hit?"}
-    H -->|Yes| Z0["Return Zod-Validated Cache"]
-    H -->|No| RL["Rate Limit & Schema Check (/api/agent)"]
-    RL --> G["Gemini (30s timeout + 1 bad-JSON retry)"]
-    G -->|OK| SV["Store in TtlCache"]
-    G -->|Fail| OA["OpenAI Backup"]
-    OA -->|OK| SV
-    OA -->|503 / Fail| DM["Offline Sample Backup (Demo Mode)"]
 ```
 
 ---

@@ -1,10 +1,11 @@
 import { z } from 'zod';
+import { buildCacheKey, getUpstashCache, setUpstashCache } from '../src/lib/cache';
 import { SlidingWindowRateLimiter } from '../src/lib/rate-limit';
 
 /**
- * Server-side AI proxy for Vercel / Node serverless deployment.
+ * Server-side AI proxy for Vercel / Netlify / Node serverless deployment.
  * Keeps API keys strictly on the server, validates requests with Zod,
- * applies sliding-window rate limiting, and aborts upstream calls on disconnect.
+ * applies distributed (Upstash Redis) or sliding-window rate limiting, and aborts upstream calls on disconnect.
  */
 
 const UPSTREAM_TIMEOUT_MS = 28000;
@@ -17,6 +18,7 @@ const ProxyRequestSchema = z.object({
   model: z.string().trim().min(1).max(80).optional(),
   systemPrompt: z.string().trim().min(1).max(12000),
   userPrompt: z.string().trim().min(1).max(24000),
+  temperature: z.number().min(0).max(1).default(0.25),
   maxOutputTokens: z
     .number()
     .int()
@@ -86,10 +88,7 @@ async function forwardOpenAI(
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    return {
-      status: 503,
-      body: { error: 'OPENAI_API_KEY is not configured on the server.' },
-    };
+    return { status: 503, body: { error: 'OPENAI_API_KEY is not configured on the server.' } };
   }
 
   const upstream = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -98,7 +97,7 @@ async function forwardOpenAI(
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model: reqData.model || DEFAULT_OPENAI_MODEL,
-      temperature: 0.2,
+      temperature: reqData.temperature,
       max_tokens: reqData.maxOutputTokens,
       response_format: { type: 'json_object' },
       messages: [
@@ -125,10 +124,7 @@ async function forwardGemini(
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return {
-      status: 503,
-      body: { error: 'GEMINI_API_KEY is not configured on the server.' },
-    };
+    return { status: 503, body: { error: 'GEMINI_API_KEY is not configured on the server.' } };
   }
 
   const chosenModel = reqData.model || DEFAULT_GEMINI_MODEL;
@@ -144,7 +140,7 @@ async function forwardGemini(
       systemInstruction: { parts: [{ text: reqData.systemPrompt }] },
       contents: [{ role: 'user', parts: [{ text: reqData.userPrompt }] }],
       generationConfig: {
-        temperature: 0.2,
+        temperature: reqData.temperature,
         maxOutputTokens: reqData.maxOutputTokens,
         responseMimeType: 'application/json',
       },
@@ -159,10 +155,7 @@ async function forwardGemini(
   const data = (await upstream.json()) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
   };
-  return {
-    status: 200,
-    body: { text: data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '' },
-  };
+  return { status: 200, body: { text: data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '' } };
 }
 
 /** Handles GET health check and POST AI completion requests. */
@@ -174,6 +167,9 @@ export default async function handler(req: IncomingReq, res: ServerRes): Promise
       configured: hasGemini || hasOpenAI,
       defaultProvider: hasGemini ? 'gemini' : hasOpenAI ? 'openai' : null,
       providers: { gemini: hasGemini, openai: hasOpenAI },
+      distributedBackend: Boolean(
+        process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+      ),
     });
     return;
   }
@@ -183,18 +179,23 @@ export default async function handler(req: IncomingReq, res: ServerRes): Promise
     return;
   }
 
-  const rate = agentRateLimiter.check(extractClientIp(req));
+  const rate = await agentRateLimiter.checkDistributed(extractClientIp(req));
   if (!rate.allowed) {
     res.setHeader?.('Retry-After', String(rate.retryAfterSeconds));
-    sendJson(res, 429, {
-      error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.`,
-    });
+    sendJson(res, 429, { error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.` });
     return;
   }
 
   const parsed = parseProxyRequest(req.body);
   if (!parsed.ok) {
     sendJson(res, 400, { error: parsed.error });
+    return;
+  }
+
+  const cacheKey = buildCacheKey(parsed.data);
+  const cachedText = await getUpstashCache<string>(cacheKey);
+  if (cachedText) {
+    sendJson(res, 200, { text: cachedText, cached: true });
     return;
   }
 
@@ -208,6 +209,10 @@ export default async function handler(req: IncomingReq, res: ServerRes): Promise
       parsed.data.provider === 'openai'
         ? await forwardOpenAI(parsed.data, controller.signal)
         : await forwardGemini(parsed.data, controller.signal);
+
+    if (result.status === 200 && typeof result.body.text === 'string') {
+      await setUpstashCache(cacheKey, result.body.text);
+    }
     sendJson(res, result.status, result.body);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Upstream AI request failed.';

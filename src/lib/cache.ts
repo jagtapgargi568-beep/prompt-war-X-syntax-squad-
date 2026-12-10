@@ -1,5 +1,5 @@
 /**
- * Lightweight in-memory TTL cache with bounded capacity.
+ * Lightweight in-memory TTL cache with bounded capacity + optional Upstash Redis REST helpers.
  */
 
 export const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -65,4 +65,50 @@ export class TtlCache<T> {
 /** Builds a deterministic cache key from structured request parts. */
 export function buildCacheKey(parts: unknown): string {
   return JSON.stringify(parts);
+}
+
+/** Fetches a JSON value from Upstash Redis REST cache if configured on the server. */
+export async function getUpstashCache<T>(key: string): Promise<T | undefined> {
+  const restUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const restToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!restUrl || !restToken) return undefined;
+
+  try {
+    const res = await fetch(
+      `${restUrl.replace(/\/$/, '')}/get/${encodeURIComponent(`festflow:cache:${key}`)}`,
+      { headers: { Authorization: `Bearer ${restToken}` } }
+    );
+    if (!res.ok) return undefined;
+    const data = (await res.json()) as { result?: string | null };
+    if (!data?.result) return undefined;
+    return JSON.parse(data.result) as T;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Writes a JSON value to Upstash Redis REST cache with TTL seconds if configured on the server. */
+export async function setUpstashCache(
+  key: string,
+  value: unknown,
+  ttlSeconds = 300
+): Promise<void> {
+  const restUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const restToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!restUrl || !restToken) return;
+
+  try {
+    await fetch(`${restUrl.replace(/\/$/, '')}/pipeline`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${restToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify([
+        ['SET', `festflow:cache:${key}`, JSON.stringify(value), 'EX', ttlSeconds],
+      ]),
+    });
+  } catch {
+    // Ignore transient Redis cache errors
+  }
 }

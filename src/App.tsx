@@ -1,17 +1,13 @@
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Menu } from 'lucide-react';
 import { OverviewView } from './features/dashboard/OverviewView';
 import { SidebarNav } from './features/dashboard/SidebarNav';
-import { runDemoCoordinator, runDemoPlanner } from './features/pipeline/backupEngine';
-import { runFestPipeline } from './features/pipeline/orchestrator';
+import {
+  auditAndAutoRepairPlan,
+  runDemoCoordinator,
+  runDemoPlanner,
+} from './features/pipeline/backupEngine';
+import { replanOnFestChange, runFestPipeline } from './features/pipeline/orchestrator';
 import { FEST_PRESETS } from './features/pipeline/prompts';
 import type {
   EngineMode,
@@ -29,6 +25,7 @@ import type {
   VolunteerAssignment,
   VolunteerStatus,
 } from './features/pipeline/types';
+import { decodePlanFromHash } from './features/run-sheet/exportRunSheet';
 import { toErrorMessage } from './lib/errors';
 import { estimateRegistrations } from './lib/fest-math';
 
@@ -58,32 +55,41 @@ const PromptsExportView = lazy(() =>
 );
 
 function buildInitialPlanState(brief: FestBrief): FestPlanState {
+  if (typeof window !== 'undefined' && window.location.hash.startsWith('#plan=')) {
+    const shared = decodePlanFromHash(window.location.hash);
+    if (shared) return shared;
+  }
+
   const planner = runDemoPlanner(brief);
   const coordinator = runDemoCoordinator(brief, planner);
+  const audited = auditAndAutoRepairPlan(brief, planner, coordinator);
+
   return {
     brief,
-    plannerSummary: planner.summary,
-    coordinatorSummary: coordinator.summary,
-    runSheet: planner.runSheet.map((s, idx) => ({
+    plannerSummary: audited.planner.summary,
+    coordinatorSummary: audited.coordinator.summary,
+    runSheet: audited.planner.runSheet.map((s, idx) => ({
       ...s,
       id: `slot-${idx + 1}`,
       status: idx === 0 ? 'live' : 'upcoming',
     })),
-    permissions: planner.permissions.map((p, idx) => ({
+    permissions: audited.planner.permissions.map((p, idx) => ({
       ...p,
       id: `perm-${idx + 1}`,
       status: idx === 0 ? 'submitted' : 'pending',
     })),
-    sponsors: planner.sponsors.map((sp, idx) => ({
+    sponsors: audited.planner.sponsors.map((sp, idx) => ({
       ...sp,
       id: `sp-${idx + 1}`,
     })),
-    volunteerTeams: coordinator.volunteerTeams.map((v, idx) => ({
+    volunteerTeams: audited.coordinator.volunteerTeams.map((v, idx) => ({
       ...v,
       id: `vol-${idx + 1}`,
       status: idx < 2 ? 'active' : 'assigned',
     })),
-    briefingNotes: coordinator.briefingNotes,
+    briefingNotes: audited.coordinator.briefingNotes,
+    reviews: audited.reviews,
+    healthScore: audited.healthScore,
     usedDemoFallback: true,
   };
 }
@@ -96,23 +102,23 @@ function ViewFallback(): React.JSX.Element {
   );
 }
 
-/** Root FestFlow dashboard controller coordinating 2-stage planning and feature views. */
+/** Root FestFlow dashboard controller coordinating 2-stage planning, Critic audit, and feature views. */
 export function App(): React.JSX.Element {
   const initialBrief = FEST_PRESETS[0].brief;
-  const [activeSection, setActiveSection] = useState<NavSectionId>('overview');
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [brief, setBrief] = useState<FestBrief>(initialBrief);
   const [planState, setPlanState] = useState<FestPlanState>(() =>
     buildInitialPlanState(initialBrief)
   );
+  const [brief, setBrief] = useState<FestBrief>(() => planState.brief);
+  const [activeSection, setActiveSection] = useState<NavSectionId>('overview');
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [pipelineConfig, setPipelineConfig] = useState<PipelineConfig>({
     mode: 'demo_backup',
     provider: 'gemini',
     model: 'gemini-2.5-flash',
   });
   const [plannerStatus, setPlannerStatus] = useState<PipelineStageStatus>('done');
-  const [coordinatorStatus, setCoordinatorStatus] =
-    useState<PipelineStageStatus>('done');
+  const [coordinatorStatus, setCoordinatorStatus] = useState<PipelineStageStatus>('done');
+  const [criticStatus, setCriticStatus] = useState<PipelineStageStatus>('done');
   const [events, setEvents] = useState<PipelineEvent[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -122,19 +128,15 @@ export function App(): React.JSX.Element {
     let mounted = true;
     fetch('/api/agent')
       .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          data: { configured?: boolean; defaultProvider?: 'gemini' | 'openai' } | null
-        ) => {
-          if (!mounted || !data?.configured || !data.defaultProvider) return;
-          const provider = data.defaultProvider;
-          setPipelineConfig({
-            mode: 'server_live',
-            provider,
-            model: provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini',
-          });
-        }
-      )
+      .then((data: { configured?: boolean; defaultProvider?: 'gemini' | 'openai' } | null) => {
+        if (!mounted || !data?.configured || !data.defaultProvider) return;
+        const provider = data.defaultProvider;
+        setPipelineConfig({
+          mode: 'server_live',
+          provider,
+          model: provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini',
+        });
+      })
       .catch(() => {
         // Offline / static preview safely keeps Demo Mode active
       });
@@ -142,6 +144,13 @@ export function App(): React.JSX.Element {
       mounted = false;
       abortRef.current?.abort();
     };
+  }, []);
+
+  const handlePipelineEvent = useCallback((ev: PipelineEvent): void => {
+    setEvents((prev) => [...prev, ev]);
+    if (ev.stage === 'planner') setPlannerStatus(ev.status);
+    if (ev.stage === 'coordinator') setCoordinatorStatus(ev.status);
+    if (ev.stage === 'critic') setCriticStatus(ev.status);
   }, []);
 
   const handleRunPipeline = useCallback(
@@ -155,22 +164,20 @@ export function App(): React.JSX.Element {
       setIsRunning(true);
       setPlannerStatus('running');
       setCoordinatorStatus('idle');
+      setCriticStatus('idle');
       setEvents([]);
 
       try {
         const result = await runFestPipeline(
           targetBrief,
           pipelineConfig,
-          (ev) => {
-            setEvents((prev) => [...prev, ev]);
-            if (ev.stage === 'planner') setPlannerStatus(ev.status);
-            if (ev.stage === 'coordinator') setCoordinatorStatus(ev.status);
-          },
+          handlePipelineEvent,
           ctrl.signal
         );
         setPlanState(result);
         setPlannerStatus('done');
         setCoordinatorStatus('done');
+        setCriticStatus('done');
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         setPlannerStatus('error');
@@ -179,7 +186,43 @@ export function App(): React.JSX.Element {
         setIsRunning(false);
       }
     },
-    [brief, pipelineConfig]
+    [brief, pipelineConfig, handlePipelineEvent]
+  );
+
+  const handleReplanChange = useCallback(
+    async (changeText: string): Promise<void> => {
+      abortRef.current?.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+
+      setErrorMsg(null);
+      setIsRunning(true);
+      setPlannerStatus('running');
+      setCoordinatorStatus('idle');
+      setCriticStatus('idle');
+      setEvents([]);
+
+      try {
+        const nextState = await replanOnFestChange(
+          planState,
+          changeText,
+          pipelineConfig,
+          handlePipelineEvent,
+          ctrl.signal
+        );
+        setBrief(nextState.brief);
+        setPlanState(nextState);
+        setPlannerStatus('done');
+        setCoordinatorStatus('done');
+        setCriticStatus('done');
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setErrorMsg(toErrorMessage(err, 'Unable to replan after change.'));
+      } finally {
+        setIsRunning(false);
+      }
+    },
+    [planState, pipelineConfig, handlePipelineEvent]
   );
 
   const handleUpdateBrief = useCallback((next: FestBrief): void => {
@@ -221,18 +264,15 @@ export function App(): React.JSX.Element {
     }));
   }, []);
 
-  const handleAddSlot = useCallback(
-    (slot: Omit<RunSheetSlot, 'id' | 'status'>): void => {
-      setPlanState((prev) => ({
-        ...prev,
-        runSheet: [
-          ...prev.runSheet,
-          { ...slot, id: `slot-${Date.now()}`, status: 'upcoming' },
-        ],
-      }));
-    },
-    []
-  );
+  const handleAddSlot = useCallback((slot: Omit<RunSheetSlot, 'id' | 'status'>): void => {
+    setPlanState((prev) => ({
+      ...prev,
+      runSheet: [
+        ...prev.runSheet,
+        { ...slot, id: `slot-${Date.now()}`, status: 'upcoming' },
+      ],
+    }));
+  }, []);
 
   const handleCycleVolunteerStatus = useCallback((id: string): void => {
     const order: VolunteerStatus[] = ['assigned', 'active', 'completed'];
@@ -379,10 +419,12 @@ export function App(): React.JSX.Element {
               planState={planState}
               plannerStatus={plannerStatus}
               coordinatorStatus={coordinatorStatus}
+              criticStatus={criticStatus}
               events={events}
               isRunning={isRunning}
               onUpdateBrief={handleUpdateBrief}
               onRunPipeline={handleRunPipeline}
+              onReplanChange={handleReplanChange}
               onCyclePermission={handleCyclePermission}
               onNavigate={setActiveSection}
             />

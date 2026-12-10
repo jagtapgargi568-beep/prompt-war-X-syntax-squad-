@@ -102,7 +102,7 @@ export interface PipelineConfig {
   model: string;
 }
 
-export type PipelineStageId = 'planner' | 'coordinator';
+export type PipelineStageId = 'planner' | 'coordinator' | 'critic';
 export type PipelineStageStatus = 'idle' | 'running' | 'done' | 'error';
 
 export interface PipelineEvent {
@@ -110,6 +110,16 @@ export interface PipelineEvent {
   status: PipelineStageStatus;
   message: string;
   time: string;
+}
+
+export interface AgentReviewFix {
+  id: string;
+  stage: 'planner' | 'coordinator';
+  severity: 'critical' | 'major' | 'minor';
+  critique: string;
+  beforeSummary: string;
+  afterSummary: string;
+  resolved: boolean;
 }
 
 export interface FestPlanState {
@@ -121,6 +131,9 @@ export interface FestPlanState {
   sponsors: SponsorDeal[];
   volunteerTeams: VolunteerAssignment[];
   briefingNotes: string[];
+  reviews: AgentReviewFix[];
+  healthScore: number;
+  lastChangeNote?: string;
   usedDemoFallback: boolean;
 }
 

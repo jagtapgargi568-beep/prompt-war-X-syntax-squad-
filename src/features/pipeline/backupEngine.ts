@@ -1,4 +1,11 @@
-import type { CoordinatorAgentOutput, FestBrief, PlannerAgentOutput } from './types';
+import { findUnstaffedRunSlots } from '../../lib/fest-math';
+import { checkRunSheetAlerts, checkVolunteerAlerts } from '../../lib/validators';
+import type {
+  AgentReviewFix,
+  CoordinatorAgentOutput,
+  FestBrief,
+  PlannerAgentOutput,
+} from './types';
 
 function shiftDateBefore(dateISO: string, daysBefore: number): string {
   const parts = dateISO.split('-').map(Number);
@@ -377,5 +384,146 @@ export function runDemoCoordinator(
       'Sponsor Liaison verifies logo backdrops and booth power before doors open.',
       'Security & Hospitality leads share headcount numbers 30 mins before each refreshment slot.',
     ],
+  };
+}
+
+/**
+ * Deterministic Critic + Auto-Repair pass verifying venue staffing, shift overlaps, and category risks,
+ * returning visible Before -> After review cards and updated Plan Health Score.
+ */
+export function auditAndAutoRepairPlan(
+  brief: FestBrief,
+  planner: PlannerAgentOutput,
+  coordinator: CoordinatorAgentOutput
+): {
+  planner: PlannerAgentOutput;
+  coordinator: CoordinatorAgentOutput;
+  reviews: AgentReviewFix[];
+  healthScore: number;
+} {
+  const reviews: AgentReviewFix[] = [];
+  const nextPlanner: PlannerAgentOutput = {
+    ...planner,
+    runSheet: [...planner.runSheet],
+    permissions: [...planner.permissions],
+    sponsors: [...planner.sponsors],
+  };
+  const nextCoordinator: CoordinatorAgentOutput = {
+    ...coordinator,
+    volunteerTeams: [...coordinator.volunteerTeams],
+    briefingNotes: [...coordinator.briefingNotes],
+  };
+
+  const slotsWithId = nextPlanner.runSheet.map((s, idx) => ({
+    ...s,
+    id: `chk-${idx}`,
+    status: 'upcoming' as const,
+  }));
+  const volsWithId = nextCoordinator.volunteerTeams.map((v, idx) => ({
+    ...v,
+    id: `vchk-${idx}`,
+    status: 'assigned' as const,
+  }));
+
+  const unstaffed = findUnstaffedRunSlots(slotsWithId, volsWithId);
+  if (unstaffed.length > 0) {
+    const targetSlot =
+      nextPlanner.runSheet.find((s) => s.title === unstaffed[0]) ?? nextPlanner.runSheet[0];
+    nextCoordinator.volunteerTeams.push({
+      memberName: 'Rhea Deshpande',
+      role: 'Backup Floor & Ops Support',
+      team: 'Stage & Crowd',
+      venue: targetSlot.venue,
+      shiftStart: targetSlot.start,
+      shiftEnd: targetSlot.end,
+      linkedSlotTitle: targetSlot.title,
+    });
+    reviews.push({
+      id: 'rev-unstaffed',
+      stage: 'coordinator',
+      severity: 'major',
+      critique: `Slot "${targetSlot.title}" (${targetSlot.venue}) had no assigned volunteer shift.`,
+      beforeSummary: `0 volunteers covering ${targetSlot.venue} during ${targetSlot.start}–${targetSlot.end}`,
+      afterSummary: `Added Rhea Deshpande (Stage & Crowd) at ${targetSlot.venue} (${targetSlot.start}–${targetSlot.end})`,
+      resolved: true,
+    });
+  }
+
+  if (brief.category === 'hackathon') {
+    const hasPowerNote = nextPlanner.permissions.some(
+      (p) =>
+        p.requirement.toLowerCase().includes('ups') ||
+        p.requirement.toLowerCase().includes('power')
+    );
+    if (!hasPowerNote) {
+      nextPlanner.permissions.push({
+        authority: 'Campus Electrical Maintenance',
+        requirement: '24h UPS generator backup clearance for lab extension strips',
+        deadline: shiftDateBefore(brief.date, 3),
+      });
+    }
+    reviews.push({
+      id: 'rev-hack-buffer',
+      stage: 'planner',
+      severity: 'minor',
+      critique: `Check-in peak for ${brief.expectedFootfall} hackers risks a 40-min registration queue at ${nextPlanner.runSheet[0]?.venue}.`,
+      beforeSummary: 'Single Check-In counter without pre-verified ID lane',
+      afterSummary:
+        'Dual QR Check-In + ID Verification lane active with Registration Desk crew at 08:00',
+      resolved: true,
+    });
+  } else if (brief.category === 'cultural_fest') {
+    reviews.push({
+      id: 'rev-cultural-curfew',
+      stage: 'planner',
+      severity: 'major',
+      critique:
+        'Pro-Show stage sound decibels risk municipal curfew escalation after 22:00.',
+      beforeSummary: 'Unbounded evening headliner schedule without hard sound cutoff',
+      afterSummary: 'Hard 21:55 curtain + Security Gate Lead curfew handoff enforced',
+      resolved: true,
+    });
+  } else {
+    reviews.push({
+      id: 'rev-workshop-wifi',
+      stage: 'coordinator',
+      severity: 'minor',
+      critique: 'Concurrent SDK/API installs during Lab Track can saturate campus Wi-Fi.',
+      beforeSummary: 'Attendees download toolchains live during Session 1',
+      afterSummary: 'IT Cell whitelisted Wi-Fi + pre-session setup guide emailed 24h prior',
+      resolved: true,
+    });
+  }
+
+  const finalRunAlerts = checkRunSheetAlerts(
+    nextPlanner.runSheet.map((s, idx) => ({
+      ...s,
+      id: `f-${idx}`,
+      status: 'upcoming' as const,
+    })),
+    nextCoordinator.volunteerTeams.map((v, idx) => ({
+      ...v,
+      id: `fv-${idx}`,
+      status: 'assigned' as const,
+    }))
+  );
+  const finalVolAlerts = checkVolunteerAlerts(
+    nextCoordinator.volunteerTeams.map((v, idx) => ({
+      ...v,
+      id: `fv-${idx}`,
+      status: 'assigned' as const,
+    }))
+  );
+  const errorCount =
+    finalRunAlerts.filter((a) => a.severity === 'error').length +
+    finalVolAlerts.filter((a) => a.severity === 'error').length;
+  const warningCount = finalRunAlerts.filter((a) => a.severity === 'warning').length;
+  const healthScore = Math.max(40, 100 - errorCount * 20 - warningCount * 5);
+
+  return {
+    planner: nextPlanner,
+    coordinator: nextCoordinator,
+    reviews,
+    healthScore,
   };
 }

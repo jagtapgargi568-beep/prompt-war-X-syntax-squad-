@@ -1,22 +1,21 @@
 # Dependencies
 node_modules/
 
-# Build outputs
+# Build & test outputs
 dist/
 dist-ssr/
 coverage/
 test-results/
-playwright-report/
 .vercel/
 *.tsbuildinfo
+*.log
 
-# Local environment & API keys (NEVER commit keys)
+# Local environment & API keys (NEVER commit real keys)
 .env
 .env.local
 .env.*.local
 
-# Editor & OS files
+# OS & editor files
 .DS_Store
-*.local
 .vscode/
 .idea/

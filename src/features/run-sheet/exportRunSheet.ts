@@ -16,8 +16,14 @@ function escapeIcsText(text: string): string {
 }
 
 /** Builds RFC-5545 `.ics` calendar string for the FestFlow day-of run sheet. */
-export function buildFestIcsContent(brief: FestBrief, runSheet: RunSheetSlot[]): string {
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+export function buildFestIcsContent(
+  brief: FestBrief,
+  runSheet: RunSheetSlot[]
+): string {
+  const stamp = new Date()
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d+Z$/, 'Z');
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -130,7 +136,10 @@ export function buildFestPdf(state: FestPlanState): jsPDF {
 
   addHeading('4. Campus Permissions & Approvals');
   for (const p of state.permissions) {
-    addLine(`[${p.status.toUpperCase()}] ${p.authority}: ${p.requirement} (Due ${p.deadline})`, 9.5);
+    addLine(
+      `[${p.status.toUpperCase()}] ${p.authority}: ${p.requirement} (Due ${p.deadline})`,
+      9.5
+    );
   }
 
   return doc;

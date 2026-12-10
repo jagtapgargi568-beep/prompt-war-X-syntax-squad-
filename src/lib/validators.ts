@@ -54,7 +54,9 @@ export const PlannerOutputSchema = z.object({
       z.object({
         authority: z.string().trim().min(1),
         requirement: z.string().trim().min(1),
-        deadline: z.string().refine(isValidISODate, 'Permission deadline must be YYYY-MM-DD'),
+        deadline: z
+          .string()
+          .refine(isValidISODate, 'Permission deadline must be YYYY-MM-DD'),
       })
     )
     .min(2),
@@ -139,7 +141,14 @@ export function checkRunSheetAlerts(
       const aE = parseHHMM(a.end);
       const bS = parseHHMM(b.start);
       const bE = parseHHMM(b.end);
-      if (aS !== null && aE !== null && bS !== null && bE !== null && aS < bE && aE > bS) {
+      if (
+        aS !== null &&
+        aE !== null &&
+        bS !== null &&
+        bE !== null &&
+        aS < bE &&
+        aE > bS
+      ) {
         alerts.push({
           id: `slot-overlap-${a.id}-${b.id}`,
           area: 'run_sheet',
@@ -164,7 +173,9 @@ export function checkRunSheetAlerts(
 }
 
 /** Runs deterministic checks on Volunteer shifts (valid ranges + double-booked volunteer). */
-export function checkVolunteerAlerts(volunteers: VolunteerAssignment[]): ValidationAlert[] {
+export function checkVolunteerAlerts(
+  volunteers: VolunteerAssignment[]
+): ValidationAlert[] {
   const alerts: ValidationAlert[] = [];
 
   for (const v of volunteers) {
@@ -184,12 +195,20 @@ export function checkVolunteerAlerts(volunteers: VolunteerAssignment[]): Validat
     for (let j = i + 1; j < volunteers.length; j++) {
       const a = volunteers[i];
       const b = volunteers[j];
-      if (a.memberName.trim().toLowerCase() !== b.memberName.trim().toLowerCase()) continue;
+      if (a.memberName.trim().toLowerCase() !== b.memberName.trim().toLowerCase())
+        continue;
       const aS = parseHHMM(a.shiftStart);
       const aE = parseHHMM(a.shiftEnd);
       const bS = parseHHMM(b.shiftStart);
       const bE = parseHHMM(b.shiftEnd);
-      if (aS !== null && aE !== null && bS !== null && bE !== null && aS < bE && aE > bS) {
+      if (
+        aS !== null &&
+        aE !== null &&
+        bS !== null &&
+        bE !== null &&
+        aS < bE &&
+        aE > bS
+      ) {
         alerts.push({
           id: `shift-clash-${a.id}-${b.id}`,
           area: 'volunteers',

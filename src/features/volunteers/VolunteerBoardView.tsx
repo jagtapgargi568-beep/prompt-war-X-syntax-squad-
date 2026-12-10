@@ -85,7 +85,8 @@ export function VolunteerBoardView({
             Volunteer &amp; Team Assignment Board
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Assigned by Stage 2 Volunteer Coordinator across {volunteers.length} active shifts. Click status to check volunteers in/out.
+            Assigned by Stage 2 Volunteer Coordinator across {volunteers.length} active
+            shifts. Click status to check volunteers in/out.
           </p>
         </div>
         <button
@@ -118,7 +119,10 @@ export function VolunteerBoardView({
           className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 sm:grid-cols-6"
         >
           <div className="sm:col-span-2">
-            <label htmlFor="vol-name" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="vol-name"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Student Name
             </label>
             <input
@@ -131,7 +135,10 @@ export function VolunteerBoardView({
             />
           </div>
           <div className="sm:col-span-2">
-            <label htmlFor="vol-role" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="vol-role"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Role / Duty
             </label>
             <input
@@ -144,7 +151,10 @@ export function VolunteerBoardView({
             />
           </div>
           <div>
-            <label htmlFor="vol-team" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="vol-team"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Squad
             </label>
             <select
@@ -161,7 +171,10 @@ export function VolunteerBoardView({
             </select>
           </div>
           <div>
-            <label htmlFor="vol-venue" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="vol-venue"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Venue
             </label>
             <input
@@ -172,7 +185,10 @@ export function VolunteerBoardView({
             />
           </div>
           <div>
-            <label htmlFor="vol-start" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="vol-start"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Shift Start
             </label>
             <input
@@ -183,7 +199,10 @@ export function VolunteerBoardView({
             />
           </div>
           <div>
-            <label htmlFor="vol-end" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="vol-end"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Shift End
             </label>
             <input
@@ -204,7 +223,11 @@ export function VolunteerBoardView({
         </form>
       )}
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter volunteers by squad">
+      <div
+        className="flex flex-wrap gap-2"
+        role="group"
+        aria-label="Filter volunteers by squad"
+      >
         {(['All', ...TEAMS] as const).map((t) => {
           const active = teamFilter === t;
           return (
@@ -257,11 +280,17 @@ export function VolunteerBoardView({
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600 dark:border-zinc-800 dark:text-slate-400">
               <span className="inline-flex items-center gap-1 font-mono font-semibold text-slate-800 dark:text-slate-200">
-                <Clock className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                <Clock
+                  className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400"
+                  aria-hidden="true"
+                />
                 {v.shiftStart}–{v.shiftEnd}
               </span>
               <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+                <MapPin
+                  className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400"
+                  aria-hidden="true"
+                />
                 {v.venue}
               </span>
             </div>

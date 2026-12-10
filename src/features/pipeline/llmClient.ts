@@ -55,7 +55,13 @@ async function fetchCompletion(
         method: 'POST',
         signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider, model, systemPrompt, userPrompt, maxOutputTokens }),
+        body: JSON.stringify({
+          provider,
+          model,
+          systemPrompt,
+          userPrompt,
+          maxOutputTokens,
+        }),
       });
 
       if (!response.ok) {
@@ -125,7 +131,9 @@ async function callProviderWithZod<T>(
         promptToSend = `${userPrompt}\n\nPrevious reply was not valid JSON. Reply with valid JSON only.`;
         continue;
       }
-      throw err instanceof Error ? err : new ProviderError(provider, 'Invalid JSON output.');
+      throw err instanceof Error
+        ? err
+        : new ProviderError(provider, 'Invalid JSON output.');
     }
   }
 
@@ -144,10 +152,17 @@ export async function callFestAgentJson<T>(
   const primary = config.provider;
   const backup: 'gemini' | 'openai' = primary === 'gemini' ? 'openai' : 'gemini';
   const primaryModel =
-    config.model || (primary === 'gemini' ? DEFAULT_GEMINI_MODEL : DEFAULT_OPENAI_MODEL);
+    config.model ||
+    (primary === 'gemini' ? DEFAULT_GEMINI_MODEL : DEFAULT_OPENAI_MODEL);
   const backupModel = backup === 'gemini' ? DEFAULT_GEMINI_MODEL : DEFAULT_OPENAI_MODEL;
 
-  const key = buildCacheKey({ primary, primaryModel, systemPrompt, userPrompt, maxOutputTokens });
+  const key = buildCacheKey({
+    primary,
+    primaryModel,
+    systemPrompt,
+    userPrompt,
+    maxOutputTokens,
+  });
   const cached = llmCache.get(key);
   if (cached !== undefined) {
     const valid = schema.safeParse(cached);

@@ -14,7 +14,9 @@ interface PromptsExportViewProps {
 }
 
 /** Inspect 2-stage FestFlow system prompts and export PDF, ICS, or JSON dossiers. */
-export function PromptsExportView({ planState }: PromptsExportViewProps): React.JSX.Element {
+export function PromptsExportView({
+  planState,
+}: PromptsExportViewProps): React.JSX.Element {
   const [pdfBusy, setPdfBusy] = useState(false);
 
   const handleExportPdf = async (): Promise<void> => {
@@ -48,7 +50,8 @@ export function PromptsExportView({ planState }: PromptsExportViewProps): React.
             Agent Prompts &amp; Exports
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Download light-themed operational dossiers or review the 2-stage system prompts powering FestFlow.
+            Download light-themed operational dossiers or review the 2-stage system
+            prompts powering FestFlow.
           </p>
         </div>
 
@@ -67,7 +70,10 @@ export function PromptsExportView({ planState }: PromptsExportViewProps): React.
             onClick={() => downloadFestIcs(planState.brief, planState.runSheet)}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-100 dark:hover:bg-zinc-800"
           >
-            <CalendarPlus className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+            <CalendarPlus
+              className="h-4 w-4 text-teal-600 dark:text-teal-400"
+              aria-hidden="true"
+            />
             Export .ICS
           </button>
           <button
@@ -75,7 +81,10 @@ export function PromptsExportView({ planState }: PromptsExportViewProps): React.
             onClick={handleExportJson}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-slate-100 dark:hover:bg-zinc-800"
           >
-            <FileJson className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+            <FileJson
+              className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
+              aria-hidden="true"
+            />
             Export JSON
           </button>
         </div>
@@ -91,7 +100,10 @@ export function PromptsExportView({ planState }: PromptsExportViewProps): React.
             className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900"
           >
             <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-50">
-              <FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+              <FileText
+                className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
+                aria-hidden="true"
+              />
               {card.title}
             </h3>
             <pre className="mt-3 max-h-96 overflow-auto rounded-xl bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-800 dark:bg-zinc-950 dark:text-slate-200">

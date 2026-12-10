@@ -16,8 +16,7 @@ const SPONSOR_STATUS_STYLE: Record<SponsorStatus, string> = {
     'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
   confirmed:
     'border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
-  paid:
-    'border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-700 dark:bg-teal-950/60 dark:text-teal-300',
+  paid: 'border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-700 dark:bg-teal-950/60 dark:text-teal-300',
 };
 
 /** Sponsor Tracker module with tier badges, INR totals, deliverables, and status cycling. */
@@ -79,7 +78,8 @@ export function SponsorTrackerView({
             Sponsor Tracker
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Manage brand deals, INR commitments, deliverables, and payment collections. Click status pills to advance deals.
+            Manage brand deals, INR commitments, deliverables, and payment collections.
+            Click status pills to advance deals.
           </p>
         </div>
         <button
@@ -148,7 +148,10 @@ export function SponsorTrackerView({
           className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 sm:grid-cols-6"
         >
           <div className="sm:col-span-2">
-            <label htmlFor="sp-name" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="sp-name"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Sponsor Name
             </label>
             <input
@@ -161,7 +164,10 @@ export function SponsorTrackerView({
             />
           </div>
           <div>
-            <label htmlFor="sp-tier" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="sp-tier"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Tier
             </label>
             <select
@@ -177,7 +183,10 @@ export function SponsorTrackerView({
             </select>
           </div>
           <div>
-            <label htmlFor="sp-amt" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="sp-amt"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Amount (INR)
             </label>
             <input
@@ -190,7 +199,10 @@ export function SponsorTrackerView({
             />
           </div>
           <div className="sm:col-span-2">
-            <label htmlFor="sp-poc" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="sp-poc"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Student PoC
             </label>
             <input
@@ -201,7 +213,10 @@ export function SponsorTrackerView({
             />
           </div>
           <div className="sm:col-span-5">
-            <label htmlFor="sp-deliv" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label
+              htmlFor="sp-deliv"
+              className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300"
+            >
               Deliverables (comma-separated)
             </label>
             <input
@@ -222,7 +237,11 @@ export function SponsorTrackerView({
         </form>
       )}
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter sponsors by status">
+      <div
+        className="flex flex-wrap gap-2"
+        role="group"
+        aria-label="Filter sponsors by status"
+      >
         {(['all', 'pledged', 'confirmed', 'paid'] as const).map((st) => (
           <button
             key={st}
@@ -263,7 +282,10 @@ export function SponsorTrackerView({
 
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1 font-mono text-base font-bold text-slate-900 dark:text-slate-50">
-                  <IndianRupee className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+                  <IndianRupee
+                    className="h-4 w-4 text-teal-600 dark:text-teal-400"
+                    aria-hidden="true"
+                  />
                   {s.amountInr.toLocaleString('en-IN')}
                 </span>
                 <button
@@ -282,7 +304,10 @@ export function SponsorTrackerView({
                   key={idx}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200"
                 >
-                  <Check className="h-3 w-3 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+                  <Check
+                    className="h-3 w-3 text-teal-600 dark:text-teal-400"
+                    aria-hidden="true"
+                  />
                   {d}
                 </span>
               ))}

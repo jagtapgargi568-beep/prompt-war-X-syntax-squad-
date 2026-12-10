@@ -113,7 +113,12 @@ export function estimateRegistrations(
   const capTarget = Math.max(0, Math.round(input.expectedFootfall * 1.15));
   const estimatedRegistrations = Math.max(
     10,
-    capTarget > 0 ? Math.min(capTarget, Math.max(reachBased, Math.round(input.expectedFootfall * 0.9))) : reachBased
+    capTarget > 0
+      ? Math.min(
+          capTarget,
+          Math.max(reachBased, Math.round(input.expectedFootfall * 0.9))
+        )
+      : reachBased
   );
 
   const teamSize = Math.max(1, Math.min(6, Math.round(input.teamSizeAvg)));
@@ -125,7 +130,10 @@ export function estimateRegistrations(
     Math.ceil(expectedCheckIns / VOLUNTEER_RATIO[input.category])
   );
   const foodAndSwagBuffer = Math.ceil(expectedCheckIns * 1.1);
-  const projectedTicketRevenueInr = Math.max(0, estimatedRegistrations * Math.max(0, input.ticketPriceInr));
+  const projectedTicketRevenueInr = Math.max(
+    0,
+    estimatedRegistrations * Math.max(0, input.ticketPriceInr)
+  );
 
   return {
     estimatedRegistrations,

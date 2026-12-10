@@ -3,20 +3,12 @@
  */
 
 export type FestEventCategory =
-  | 'hackathon'
-  | 'workshop'
-  | 'cultural_fest'
-  | 'tech_symposium';
+  'hackathon' | 'workshop' | 'cultural_fest' | 'tech_symposium';
 
 export type EngineMode = 'server_live' | 'demo_backup';
 
 export type NavSectionId =
-  | 'overview'
-  | 'run_sheet'
-  | 'volunteers'
-  | 'sponsors'
-  | 'estimator'
-  | 'prompts';
+  'overview' | 'run_sheet' | 'volunteers' | 'sponsors' | 'estimator' | 'prompts';
 
 export interface FestBrief {
   festName: string;

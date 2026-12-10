@@ -48,7 +48,12 @@ export function SidebarNav({
 
   const navItems: NavItemConfig[] = [
     { id: 'overview', label: 'Overview & Brief', icon: LayoutDashboard },
-    { id: 'run_sheet', label: 'Run Sheet', icon: CalendarClock, badge: counts.runSheet },
+    {
+      id: 'run_sheet',
+      label: 'Run Sheet',
+      icon: CalendarClock,
+      badge: counts.runSheet,
+    },
     { id: 'volunteers', label: 'Volunteers', icon: Users, badge: counts.volunteers },
     { id: 'sponsors', label: 'Sponsors', icon: Award, badge: counts.sponsors },
     {

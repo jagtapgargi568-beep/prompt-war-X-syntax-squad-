@@ -63,11 +63,19 @@ function StagePill({
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-bold text-slate-900 dark:text-slate-100">{label}</span>
+        <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+          {label}
+        </span>
         {status === 'running' ? (
-          <Loader2 className="h-4 w-4 animate-spin text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+          <Loader2
+            className="h-4 w-4 animate-spin text-indigo-600 dark:text-indigo-400"
+            aria-hidden="true"
+          />
         ) : status === 'done' ? (
-          <CheckCircle2 className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+          <CheckCircle2
+            className="h-4 w-4 text-teal-600 dark:text-teal-400"
+            aria-hidden="true"
+          />
         ) : null}
       </div>
       <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{subtitle}</p>
@@ -96,7 +104,9 @@ export function OverviewView({
     expectedFootfall: brief.expectedFootfall,
   });
   const sponsorMetrics = computeSponsorMetrics(planState.sponsors);
-  const approvedPerms = planState.permissions.filter((p) => p.status === 'approved').length;
+  const approvedPerms = planState.permissions.filter(
+    (p) => p.status === 'approved'
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -106,7 +116,8 @@ export function OverviewView({
             Fest Control Center
           </h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Configure your college fest brief and run the 2-stage AI workflow (Planner → Volunteer Coordinator).
+            Configure your college fest brief and run the 2-stage AI workflow (Planner →
+            Volunteer Coordinator).
           </p>
         </div>
 
@@ -297,7 +308,9 @@ export function OverviewView({
               <input
                 id="fest-college"
                 value={brief.collegeName}
-                onChange={(e) => onUpdateBrief({ ...brief, collegeName: e.target.value })}
+                onChange={(e) =>
+                  onUpdateBrief({ ...brief, collegeName: e.target.value })
+                }
                 className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
               />
             </div>
@@ -408,7 +421,10 @@ export function OverviewView({
         <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900 lg:col-span-5">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-slate-50">
-              <ClipboardCheck className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+              <ClipboardCheck
+                className="h-4 w-4 text-teal-600 dark:text-teal-400"
+                aria-hidden="true"
+              />
               Campus Permissions &amp; NOCs
             </h3>
             <span className="text-xs text-slate-500 dark:text-slate-400">

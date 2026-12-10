@@ -22,7 +22,7 @@ interface PromptsExportViewProps {
   planState: FestPlanState;
 }
 
-/** Inspect FestFlow system prompts and export PDF (with ₹), ICS, JSON, or shareable URL links. */
+/** Inspect Shubh Utsav system prompts and export PDF (with ₹), ICS, JSON, or shareable URL links. */
 export function PromptsExportView({
   planState,
 }: PromptsExportViewProps): React.JSX.Element {
@@ -58,7 +58,7 @@ export function PromptsExportView({
     const a = document.createElement('a');
     a.href = url;
     const slug = planState.brief.festName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    a.download = `${slug || 'festflow'}-plan.json`;
+    a.download = `${slug || 'shubh-utsav'}-plan.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

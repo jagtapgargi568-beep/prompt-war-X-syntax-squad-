@@ -105,7 +105,7 @@ export function runDemoPlanner(brief: FestBrief): PlannerAgentOutput {
             '3 MC Mentions',
           ],
           status: 'confirmed',
-          pointOfContact: 'Riya Deshmukh (Sponsorship Head)',
+          pointOfContact: 'Sponsorship Lead',
         },
         {
           name: 'PulseWear India',
@@ -113,7 +113,7 @@ export function runDemoPlanner(brief: FestBrief): PlannerAgentOutput {
           amountInr: Math.round(brief.budgetInr * 0.2),
           deliverables: ['Volunteer T-Shirt Branding', 'Main Quad Canopy'],
           status: 'paid',
-          pointOfContact: 'Kabir Nair (PR Lead)',
+          pointOfContact: 'Hospitality Lead',
         },
         {
           name: 'ByteBites Food Truck Collective',
@@ -121,7 +121,7 @@ export function runDemoPlanner(brief: FestBrief): PlannerAgentOutput {
           amountInr: Math.round(brief.budgetInr * 0.12),
           deliverables: ['Food Court Corner Pitch', 'Instagram Story Reel'],
           status: 'pledged',
-          pointOfContact: 'Sana Qureshi (Logistics)',
+          pointOfContact: 'Logistics Lead',
         },
       ],
     };
@@ -188,7 +188,7 @@ export function runDemoPlanner(brief: FestBrief): PlannerAgentOutput {
           amountInr: Math.round(brief.budgetInr * 0.45),
           deliverables: ['Attendee Cloud Voucher Codes', 'Opening Slide Feature'],
           status: 'confirmed',
-          pointOfContact: 'Ananya Verma (Tech Lead)',
+          pointOfContact: 'Tech Lead',
         },
         {
           name: 'DevBooks Publication',
@@ -196,7 +196,7 @@ export function runDemoPlanner(brief: FestBrief): PlannerAgentOutput {
           amountInr: Math.round(brief.budgetInr * 0.15),
           deliverables: ['5 Winner Book Bundles', 'Standee at Registration'],
           status: 'paid',
-          pointOfContact: 'Devansh Joshi (Club Sec)',
+          pointOfContact: 'Operations Lead',
         },
       ],
     };
@@ -280,7 +280,7 @@ export function runDemoPlanner(brief: FestBrief): PlannerAgentOutput {
           'Recruiting Table',
         ],
         status: 'confirmed',
-        pointOfContact: 'Meera Kulkarni (Sponsor Lead)',
+        pointOfContact: 'Decor Lead',
       },
       {
         name: 'FinStack Labs',
@@ -288,7 +288,7 @@ export function runDemoPlanner(brief: FestBrief): PlannerAgentOutput {
         amountInr: Math.round(brief.budgetInr * 0.25),
         deliverables: ['Judging Panel Seat', 'Side-Stage Standee', 'Discord Shoutout'],
         status: 'paid',
-        pointOfContact: 'Rohan Mehta (Partnerships)',
+        pointOfContact: 'Catering Lead',
       },
       {
         name: 'StickerMule Campus Pack',
@@ -296,7 +296,7 @@ export function runDemoPlanner(brief: FestBrief): PlannerAgentOutput {
         amountInr: Math.round(brief.budgetInr * 0.08),
         deliverables: ['Laptop Sticker Packs in Swag Bag', 'Social Thank-You'],
         status: 'pledged',
-        pointOfContact: 'Tanvi Rao (Community)',
+        pointOfContact: 'Guest Lead',
       },
     ],
   };
@@ -316,7 +316,7 @@ export function runDemoCoordinator(
     summary: `Assigned 6 conflict-free student squads covering ${brief.venues.length} venue(s), ${planner.permissions.length} permission gates, and ${planner.sponsors.length} sponsor deliverables.`,
     volunteerTeams: [
       {
-        memberName: 'Aarav Kulkarni',
+        memberName: 'Family Lead 1',
         role: 'Check-In Lead',
         team: 'Registration Desk',
         venue: s0.venue,
@@ -325,7 +325,7 @@ export function runDemoCoordinator(
         linkedSlotTitle: s0.title,
       },
       {
-        memberName: 'Diya Sharma',
+        memberName: 'Family Lead 2',
         role: 'QR Pass & Swag Desk',
         team: 'Registration Desk',
         venue: s0.venue,
@@ -334,7 +334,7 @@ export function runDemoCoordinator(
         linkedSlotTitle: s0.title,
       },
       {
-        memberName: 'Pranav Nair',
+        memberName: 'Family Lead 3',
         role: 'AV & Network Lead',
         team: 'Tech & AV',
         venue: s1.venue,
@@ -343,7 +343,7 @@ export function runDemoCoordinator(
         linkedSlotTitle: s1.title,
       },
       {
-        memberName: 'Ishita Patel',
+        memberName: 'Family Lead 4',
         role: 'Sponsor Desk Coordinator',
         team: 'Sponsor Liaison',
         venue: s2.venue,
@@ -352,7 +352,7 @@ export function runDemoCoordinator(
         linkedSlotTitle: s2.title,
       },
       {
-        memberName: 'Siddharth Verma',
+        memberName: 'Family Lead 5',
         role: 'Floor & Refreshments Lead',
         team: 'Hospitality & Swag',
         venue: s2.venue,
@@ -361,7 +361,7 @@ export function runDemoCoordinator(
         linkedSlotTitle: s2.title,
       },
       {
-        memberName: 'Nandini Rao',
+        memberName: 'Family Lead 6',
         role: 'Security & NOC Gate Lead',
         team: 'Permissions & Security',
         venue: sLast.venue,
@@ -370,7 +370,7 @@ export function runDemoCoordinator(
         linkedSlotTitle: sLast.title,
       },
       {
-        memberName: 'Kabir Sen',
+        memberName: 'Family Lead 7',
         role: 'Stage & Crowd Ops',
         team: 'Stage & Crowd',
         venue: s1.venue,
@@ -431,7 +431,7 @@ export function auditAndAutoRepairPlan(
       nextPlanner.runSheet.find((s) => s.title === unstaffed[0]) ??
       nextPlanner.runSheet[0];
     nextCoordinator.volunteerTeams.push({
-      memberName: 'Rhea Deshpande',
+      memberName: 'Backup Coordinator',
       role: 'Backup Floor & Ops Support',
       team: 'Stage & Crowd',
       venue: targetSlot.venue,
@@ -445,7 +445,7 @@ export function auditAndAutoRepairPlan(
       severity: 'major',
       critique: `Slot "${targetSlot.title}" (${targetSlot.venue}) had no assigned volunteer shift.`,
       beforeSummary: `0 volunteers covering ${targetSlot.venue} during ${targetSlot.start}–${targetSlot.end}`,
-      afterSummary: `Added Rhea Deshpande (Stage & Crowd) at ${targetSlot.venue} (${targetSlot.start}–${targetSlot.end})`,
+      afterSummary: `Added Backup Coordinator (Stage & Crowd) at ${targetSlot.venue} (${targetSlot.start}–${targetSlot.end})`,
       resolved: true,
     });
   }

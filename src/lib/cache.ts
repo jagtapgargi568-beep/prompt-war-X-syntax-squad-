@@ -75,7 +75,7 @@ export async function getUpstashCache<T>(key: string): Promise<T | undefined> {
 
   try {
     const res = await fetch(
-      `${restUrl.replace(/\/$/, '')}/get/${encodeURIComponent(`festflow:cache:${key}`)}`,
+      `${restUrl.replace(/\/$/, '')}/get/${encodeURIComponent(`shubh-utsav:cache:${key}`)}`,
       { headers: { Authorization: `Bearer ${restToken}` } }
     );
     if (!res.ok) return undefined;
@@ -105,7 +105,7 @@ export async function setUpstashCache(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify([
-        ['SET', `festflow:cache:${key}`, JSON.stringify(value), 'EX', ttlSeconds],
+        ['SET', `shubh-utsav:cache:${key}`, JSON.stringify(value), 'EX', ttlSeconds],
       ]),
     });
   } catch {

@@ -261,7 +261,7 @@ export function OverviewView({
           />
           <StagePill
             label="3. Independent Critic (T=0.65)"
-            subtitle="Devil's Advocate audit & auto-repair"
+            subtitle="Logistics audit & auto-repair"
             status={criticStatus}
           />
         </div>

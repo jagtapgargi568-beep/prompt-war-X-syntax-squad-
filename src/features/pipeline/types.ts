@@ -1,5 +1,5 @@
 /**
- * Core domain contracts shared across FestFlow's 2-stage AI pipeline and feature modules.
+ * Core domain contracts shared across Shubh Utsav feature modules.
  */
 
 export type FestEventCategory =

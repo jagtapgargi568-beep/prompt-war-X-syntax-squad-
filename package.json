@@ -1,6 +1,7 @@
 {
-  "name": "festflow",
-  "description": "FestFlow — AI Planner for College Fests and Tech Events",
+  "name": "shubh-utsav",
+  "description": "Shubh Utsav — AI Planner for Indian Family Events",
+  "author": "Gargi Jagtap",
   "private": true,
   "version": "1.0.0",
   "type": "module",

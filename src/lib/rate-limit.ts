@@ -65,7 +65,7 @@ export class SlidingWindowRateLimiter {
 
     try {
       const windowSec = Math.max(1, Math.ceil(this.windowMs / 1000));
-      const redisKey = `festflow:rl:${clientKey}`;
+      const redisKey = `shubh-utsav:rl:${clientKey}`;
       const res = await fetch(`${restUrl.replace(/\/$/, '')}/pipeline`, {
         method: 'POST',
         headers: {

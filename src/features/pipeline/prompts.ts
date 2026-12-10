@@ -11,7 +11,7 @@ function futureIsoDate(daysAhead: number): string {
 
 export const PLANNER_AGENT_NAME = 'Stage 1 — Fest Planner';
 export const COORDINATOR_AGENT_NAME = 'Stage 2 — Volunteer Coordinator';
-export const CRITIC_AGENT_NAME = "Independent Critic — Devil's Advocate";
+export const CRITIC_AGENT_NAME = 'Quality & Logistics Auditor';
 
 /**
  * Formats a FestBrief with explicit untrusted-data delimiters around free-text notes
@@ -106,7 +106,7 @@ Output Format:
 
 /** Independent critic prompt (executed at higher temperature / alternate model) to surface real operational flaws. */
 export const CRITIC_SYSTEM_PROMPT = `Role:
-You are an independent College Fest Auditor (Devil's Advocate). You did NOT generate this draft.
+You are an independent Event Auditor. You did NOT generate this draft.
 
 Task:
 Audit the combined Stage 1 Planner output and Stage 2 Volunteer Coordinator shifts for real operational flaws: overlapping venues, missing Dean/Fire/Security permissions, unpaid/unbalanced sponsor deliverables, or unstaffed late-night/peak slots.

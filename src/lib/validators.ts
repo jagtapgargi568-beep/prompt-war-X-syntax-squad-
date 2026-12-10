@@ -101,6 +101,18 @@ export const CoordinatorOutputSchema = z.object({
   briefingNotes: z.array(z.string().trim().min(1)).min(2),
 });
 
+export const CriticOutputSchema = z.object({
+  verdict: z.enum(['pass', 'fail']),
+  issues: z.array(
+    z.object({
+      targetArea: z.enum(['run_sheet', 'permissions', 'sponsors', 'volunteers']),
+      severity: z.enum(['critical', 'major', 'minor']),
+      critique: z.string().trim().min(1),
+      fixAction: z.string().trim().min(1),
+    })
+  ),
+});
+
 /** Validates FestBrief fields and rejects past event dates. */
 export function validateFestBrief(brief: FestBrief): void {
   const parsed = FestBriefSchema.safeParse(brief);

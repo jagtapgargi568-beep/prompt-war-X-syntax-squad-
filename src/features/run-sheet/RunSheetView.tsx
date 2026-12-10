@@ -4,6 +4,7 @@ import {
   CalendarPlus,
   CheckCircle2,
   Clock,
+  ExternalLink,
   MapPin,
   Plus,
   Radio,
@@ -16,7 +17,7 @@ import type {
   RunSlotStatus,
   VolunteerAssignment,
 } from '../pipeline/types';
-import { downloadFestIcs } from './exportRunSheet';
+import { buildGoogleCalendarUrl, downloadFestIcs } from './exportRunSheet';
 
 interface RunSheetViewProps {
   brief: FestBrief;
@@ -390,6 +391,16 @@ export function RunSheetView({
                       Set Live
                     </button>
                   )}
+                  <a
+                    href={buildGoogleCalendarUrl(brief, slot)}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Add ${slot.title} to Google Calendar`}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 dark:border-zinc-700 dark:text-indigo-300 dark:hover:bg-zinc-800"
+                  >
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    GCal
+                  </a>
                 </div>
               </div>
             </li>

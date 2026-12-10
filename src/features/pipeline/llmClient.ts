@@ -39,6 +39,7 @@ async function fetchCompletion(
   systemPrompt: string,
   userPrompt: string,
   maxOutputTokens: number,
+  temperature: number,
   outerSignal?: AbortSignal
 ): Promise<string> {
   let lastError: Error | null = null;
@@ -60,6 +61,7 @@ async function fetchCompletion(
           model,
           systemPrompt,
           userPrompt,
+          temperature,
           maxOutputTokens,
         }),
       });
@@ -102,6 +104,7 @@ async function callProviderWithZod<T>(
   userPrompt: string,
   schema: z.ZodType<T>,
   maxOutputTokens: number,
+  temperature: number,
   outerSignal?: AbortSignal
 ): Promise<T> {
   let promptToSend = userPrompt;
@@ -113,6 +116,7 @@ async function callProviderWithZod<T>(
       systemPrompt,
       promptToSend,
       maxOutputTokens,
+      temperature,
       outerSignal
     );
 
@@ -131,29 +135,34 @@ async function callProviderWithZod<T>(
         promptToSend = `${userPrompt}\n\nPrevious reply was not valid JSON. Reply with valid JSON only.`;
         continue;
       }
-      throw err instanceof Error
-        ? err
-        : new ProviderError(provider, 'Invalid JSON output.');
+      throw err instanceof Error ? err : new ProviderError(provider, 'Invalid JSON output.');
     }
   }
 
   throw new ProviderError(provider, 'Unable to parse agent output.');
 }
 
-/** Calls live Gemini/OpenAI proxy with TTL caching, Zod schema checks, and automatic provider fallback. */
+/** Calls live Gemini/OpenAI proxy with TTL caching, Zod schema checks, temperature isolation, and fallback. */
 export async function callFestAgentJson<T>(
   config: PipelineConfig,
   systemPrompt: string,
   userPrompt: string,
   schema: z.ZodType<T>,
   maxOutputTokens = 1400,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  options?: { temperature?: number; preferAlternateProvider?: boolean }
 ): Promise<T> {
-  const primary = config.provider;
+  const temperature = options?.temperature ?? 0.25;
+  const basePrimary = config.provider;
+  const baseBackup: 'gemini' | 'openai' = basePrimary === 'gemini' ? 'openai' : 'gemini';
+  const primary = options?.preferAlternateProvider ? baseBackup : basePrimary;
   const backup: 'gemini' | 'openai' = primary === 'gemini' ? 'openai' : 'gemini';
   const primaryModel =
-    config.model ||
-    (primary === 'gemini' ? DEFAULT_GEMINI_MODEL : DEFAULT_OPENAI_MODEL);
+    !options?.preferAlternateProvider && config.model
+      ? config.model
+      : primary === 'gemini'
+        ? DEFAULT_GEMINI_MODEL
+        : DEFAULT_OPENAI_MODEL;
   const backupModel = backup === 'gemini' ? DEFAULT_GEMINI_MODEL : DEFAULT_OPENAI_MODEL;
 
   const key = buildCacheKey({
@@ -161,6 +170,7 @@ export async function callFestAgentJson<T>(
     primaryModel,
     systemPrompt,
     userPrompt,
+    temperature,
     maxOutputTokens,
   });
   const cached = llmCache.get(key);
@@ -177,6 +187,7 @@ export async function callFestAgentJson<T>(
       userPrompt,
       schema,
       maxOutputTokens,
+      temperature,
       signal
     );
     llmCache.set(key, result);
@@ -191,6 +202,7 @@ export async function callFestAgentJson<T>(
         userPrompt,
         schema,
         maxOutputTokens,
+        temperature,
         signal
       );
       llmCache.set(key, backupRes);

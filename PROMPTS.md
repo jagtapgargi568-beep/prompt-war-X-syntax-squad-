@@ -12,6 +12,8 @@
    - Built `RunSheetView.tsx` + `exportRunSheet.ts`, `VolunteerBoardView.tsx`, `SponsorTrackerView.tsx`, `RegistrationEstimatorView.tsx`, `SidebarNav.tsx`, and `OverviewView.tsx`.
 5. **Testing & Accessibility (`tests/`, `scripts/`)**
    - Rebuilt test suites covering estimator math, shift/venue validators, 2-stage API fallback, sidebar UI navigation, `.ics`/PDF exports, Dark Mode, and `axe-core` accessibility.
+6. **Production Readiness, Critic Audit, Native `₹` PDF & E2E Depth**
+   - Added Netlify Functions parity (`netlify/functions/agent.ts`, `netlify.toml`), optional Upstash Redis REST rate-limit/cache adapters, `<untrusted_user_notes>` prompt-injection delimiters, Independent Critic (`T=0.65`, alternate provider) with visible Before/After fixes + Health Score, embedded Noto Sans for `₹` PDFs, Google Calendar links, `#plan=` URL sharing, Indian city cost benchmarks (`src/lib/city-benchmarks.ts`), Replan-on-Change (`replanOnFestChange`), `fast-check` property tests, 12-brief agent eval (`scripts/eval-agents.ts`), Playwright E2E screenshots, and GitHub Actions CI.
 
 ---
 

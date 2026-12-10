@@ -53,10 +53,12 @@ export function extractContextFromText(
     }
   }
 
-  const guestMatch = lower.match(
-    /\b(\d{2,4})\s*(?:guests|people|pax|persons|invites)?\b/
-  );
-  if (guestMatch && !lower.includes('₹') && !lower.includes('/plate')) {
+  const guestMatch =
+    lower.match(/\b(\d{2,4})\s*(?:guests|people|pax|persons|invites)\b/) ??
+    (!lower.includes('₹') && !lower.includes('/plate')
+      ? lower.match(/\b(\d{2,4})\b/)
+      : null);
+  if (guestMatch) {
     const count = Number(guestMatch[1]);
     if (count >= 10 && count <= 5000) {
       next.guests = count;

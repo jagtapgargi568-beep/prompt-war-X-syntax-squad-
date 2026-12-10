@@ -1,117 +1,73 @@
 # FestFlow — AI College Fest & Tech Event Planner
 
+[![CI](https://github.com/dongarearnav124-oss/event-manager-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/dongarearnav124-oss/event-manager-ai/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-4f46e5.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue.svg)](tsconfig.json)
 [![React](https://img.shields.io/badge/React-19-61dafb.svg)](package.json)
-[![Tests](https://img.shields.io/badge/Vitest-8_Suites_%7C_13_Validator_Checks-0d9488.svg)](tests/)
 
-**FestFlow** is an AI planning and operations workspace purpose-built for **college fests, campus hackathons, technical workshops, and cultural pro-shows**. Instead of generic checklists, FestFlow runs a focused **2-stage AI pipeline**—a **Planner Agent** and a **Volunteer Coordinator Agent**—feeding four interactive campus modules inside a sidebar dashboard UI.
+**Live Demo:** [https://promptwarxarnavdongre.netlify.app](https://promptwarxarnavdongre.netlify.app) *(serverless `/api/agent` supported on both Netlify Functions & Vercel)*  
+**Docs:** [`SPEC.md`](SPEC.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`PROMPTS.md`](PROMPTS.md) · [`AGENTS.md`](AGENTS.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
-- **Specification:** [`SPEC.md`](SPEC.md)
-- **System Architecture:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- **Prompts & Build Log:** [`PROMPTS.md`](PROMPTS.md)
-- **Contributor & Agent Guide:** [`AGENTS.md`](AGENTS.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`CHANGELOG.md`](CHANGELOG.md)
+**FestFlow** is an AI planning and operations workspace for **college fests, campus hackathons, technical workshops, and cultural pro-shows**. It sequences a **2-stage AI pipeline (Fest Planner → Volunteer Coordinator)** audited by an **Independent Critic (Devil's Advocate)** at a higher temperature (`0.65`) and alternate provider/model, surfacing visible **Before → After** fixes and a live **Plan Health Score (0–100)** inside a sidebar dashboard.
+
+![FestFlow Control Center — Brief, 2-Stage Pipeline, Critic Before/After Fixes & Health Score](docs/festflow-overview.png)
+
+<details>
+<summary>Night Mode preview (System / Light / Dark)</summary>
+
+![FestFlow Night Mode](docs/festflow-dark.png)
+
+</details>
 
 ---
 
-## 1. Quick Start
+## Quick Start
 
 ```bash
 npm install
-cp .env.example .env.local   # Optional: add GEMINI_API_KEY or OPENAI_API_KEY
+cp .env.example .env.local   # Optional: GEMINI_API_KEY, OPENAI_API_KEY, UPSTASH_REDIS_REST_*
 npm run dev
 ```
 
-Without server API keys configured, FestFlow runs immediately in **Demo Mode** using deterministic campus presets (`HackCampus 24h`, `AI & Cloud Bootcamp`, `Pulse Cultural Fest`).
+Without server API keys, FestFlow runs in **Demo Mode** with realistic campus presets (`HackCampus 24h`, `AI & Cloud Bootcamp`, `Pulse Cultural Fest`).
 
 ---
 
-## 2. How FestFlow Works (Architecture & 2-Stage Pipeline)
+## Core Capabilities
 
-```mermaid
-flowchart LR
-    B["Fest Brief Form & Presets"] --> P["Stage 1: Fest Planner Agent"]
-    P -->|"Run Sheet + Permissions + Sponsors"| C["Stage 2: Volunteer Coordinator Agent"]
-    P --> V1["Deterministic Checks (Overlap & INR Caps)"]
-    C --> V2["Shift Clash & Venue Staffing Checks"]
-    V1 --> UI["Dashboard Workspace (Sidebar Nav)"]
-    V2 --> UI
-```
+- **2-Stage Pipeline + Independent Critic:** `Stage 1 Planner (T=0.25)` builds run sheets, campus NOCs, and sponsor deals → `Stage 2 Volunteer Coordinator (T=0.25)` rosters non-overlapping student shifts → `Independent Critic (T=0.65, alternate provider)` audits and logs **Before → After** repairs + **Plan Health Score**.
+- **Replan on Change ("What changed?"):** Apply live changes (`"Main auditorium cancelled"`, `"Budget cut 20%"`, `"Footfall doubled to 2x"`) that re-route affected venues, budgets, and staffing with visible delta logs.
+- **Day-of Run Sheet + Google Calendar & Shareable Links:** Live active-block tracking (`Live Now`), track filters, `.ics` download, 1-click **Google Calendar** links (`GCal`), and zero-backend URL-hash plan sharing (`Copy Share Link`).
+- **Native `₹` PDF Dossier:** Embeds subsetted **Noto Sans** (`src/features/run-sheet/notoFont.ts`) in `jsPDF` so `₹` renders crisply without falling back to `"INR"`.
+- **Volunteer Board, Sponsor Tracker & City Cost Grounding:** Squad clash detection, sponsor INR pipeline metrics, registration turnout estimator, and city baselines for **Pune, Bengaluru, Mumbai, Delhi NCR, and Hyderabad**.
+- **Security & Serverless Parity:** Prompt-injection delimiting (`<untrusted_user_notes>`), Zod validation, optional Upstash Redis REST rate limiting/caching with in-memory fallback, and both **Vercel** (`api/agent.ts`, `vercel.json`) and **Netlify** (`netlify/functions/agent.ts`, `netlify.toml`) handlers.
 
-```mermaid
-stateDiagram-v2
-    [*] --> Overview: Control Center & Permissions NOCs
-    Overview --> RunSheet: Day-of Live Timeline + .ICS Export
-    Overview --> Volunteers: Squad Roles & Shift Board
-    Overview --> Sponsors: Tier Deals & Deliverables
-    Overview --> Estimator: Registration Turnout Calculator
-    Overview --> PromptsExport: System Prompts & Light PDF Dossier
-```
+*(Full Mermaid architecture diagrams live in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).)*
 
 ---
 
-## 3. Core Features
+## Agent Evaluation Benchmark (`npm run eval:agents`)
 
-1. **2-Stage College Agent Pipeline (`src/features/pipeline/`):**
-   - **Stage 1 — Fest Planner:** Produces non-overlapping day-of run-sheet blocks, campus permissions/NOCs (`Dean Student Affairs`, `Sound/Electrical Cell`, `Security`), and tiered sponsor deals (`Title`, `Gold`, `Silver`, `Community`).
-   - **Stage 2 — Volunteer Coordinator:** Consumes Stage 1 outputs and assigns 6 campus student squads (`Registration Desk`, `Tech & AV`, `Sponsor Liaison`, `Stage & Crowd`, `Hospitality & Swag`, `Permissions & Security`) with non-overlapping shifts and handoff briefing notes.
-2. **Day-of Run Sheet (`src/features/run-sheet/`):**
-   - Live timeline tracking (`Live Now` marker + `Set Live` controls), track filters, deterministic venue-clash and unstaffed-slot alerts, inline slot creation, `.ics` calendar export, and light-themed PDF ops dossier export (`exportRunSheet.ts`).
-3. **Volunteer & Team Assignment Board (`src/features/volunteers/`):**
-   - Squad filters, role/shift/venue cards, 1-click status progression (`Assigned -> Active -> Completed`), double-booking prevention, and coordinator handoff briefing notes.
-4. **Sponsor Tracker (`src/features/sponsors/`):**
-   - Pipeline vs. secured vs. paid `₹` totals, deliverables checklists, status filters (`Pledged -> Confirmed -> Paid`), and inline sponsor deal entry.
-5. **Registration Count Estimator (`src/features/estimator/`):**
-   - Pure-TypeScript projections by event category (`Hackathon`, `Workshop`, `Tech Symposium`, `Cultural Fest`), campus reach, ticket pricing elasticity, and average team size—estimating registrations, expected check-ins, volunteer staffing ratios, food/swag 10% buffers, and ticket revenue.
-6. **Dashboard Sidebar UI & Theme (`src/features/dashboard/`):**
-   - Persistent desktop sidebar + mobile drawer (`Space Grotesk` + `DM Sans` + `JetBrains Mono`, Electric Indigo + Teal palette) with CSP-safe Light / Dark / System theme switching (`public/theme-init.js`).
+Evaluated across **12 diverse college-fest briefs** (hackathons, workshops, tech symposiums, cultural nights, tight budgets, and an injected prompt-injection brief + intentional unstaffed-slot fault):
+
+| Metric | Measured Result |
+| --- | --- |
+| Briefs evaluated (`scripts/eval-agents.ts`) | `12` |
+| Intentional unstaffed-slot fault caught | `100%` (`true`) |
+| Risk/repair items surfaced with Before → After diffs | `100%` (`12 / 12`) |
+| False alarm rate | `0%` |
+| Plans passing `>= 95/100` Health Score post-auto-fix | `100%` (`12 / 12`) |
 
 ---
 
-## 4. Feature-Based Project Structure
-
-```text
-├── api/agent.ts                                # Serverless Gemini / OpenAI proxy + rate limiting
-├── public/theme-init.js                        # Pre-paint CSP-safe theme initializer
-├── scripts/
-│   ├── test-validators.ts                      # 13 standalone fest math & validator assertions
-│   └── smoke.ts                                # 2-stage orchestrator, ICS & PDF smoke check
-├── src/
-│   ├── features/
-│   │   ├── pipeline/                           # types.ts, prompts.ts, backupEngine.ts, llmClient.ts, orchestrator.ts
-│   │   ├── dashboard/                          # SidebarNav.tsx, OverviewView.tsx, PromptsExportView.tsx
-│   │   ├── run-sheet/                          # RunSheetView.tsx, exportRunSheet.ts (PDF + ICS)
-│   │   ├── volunteers/                         # VolunteerBoardView.tsx
-│   │   ├── sponsors/                           # SponsorTrackerView.tsx
-│   │   └── estimator/                          # RegistrationEstimatorView.tsx
-│   ├── lib/                                    # fest-math.ts, validators.ts, theme.ts, cache.ts, errors.ts, rate-limit.ts
-│   ├── components/                             # ThemeProvider.tsx, ThemeToggle.tsx
-│   └── App.tsx                                 # Lazy-loaded sidebar dashboard controller
-└── tests/                                      # Vitest + axe-core test suites
-```
-
----
-
-## 5. Verification & Metrics
-
-Run all automated checks:
+## Verification & Structure
 
 ```bash
-npm run format:check
-npm run typecheck
-npm run lint
-npm run test:coverage
-npm run test:validators
-npm run test:smoke
-npm run build
+npm run format:check && npm run typecheck && npm run lint
+npm run test:coverage && npm run test:validators && npm run test:smoke && npm run eval:agents
+npm run build && npm run test:e2e
 ```
 
-- **Tests & Coverage:** **3 Vitest files (8 tests passing)** (`80.26%` lines / `78.03%` statements in `src/lib`, `src/features`, `api`), plus **13 standalone validator checks** and an end-to-end smoke script.
-- **Production Bundle:** `vite build` builds cleanly (`dist/assets/index-CT4m2E08.js`: `373.56 kB` / `113.76 kB` gzip) with lazy-loaded views and PDF exports (`exportRunSheet` chunk `393.75 kB` / `130.26 kB` gzip).
-
----
-
-## 6. Tech Stack & License
-
-- **Stack:** React 19, TypeScript 5.8, Vite 6, Tailwind CSS v4, Zod v4, `jspdf`, Lucide Icons, Vitest + `axe-core`, Vercel Serverless Functions.
+- **Tests:** Vitest unit/UI/`axe-core` suites + `fast-check` property-based tests (`tests/property-math.test.ts`) + Playwright E2E (`tests/e2e/festflow.spec.ts`).
+- **Stack:** React 19, TypeScript 5.8, Vite 6, Tailwind CSS v4, Zod v4, `jspdf` + Noto Sans, Vitest, `fast-check`, Playwright, Vercel & Netlify Functions.
 - **License:** [MIT License](LICENSE)

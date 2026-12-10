@@ -1,91 +1,31 @@
-# Specification — The Agent Trio (AI Event Planner)
+# SPEC.md — FestFlow System Specification
 
-## Problem (3 Lines)
-Single-prompt AI event planners often produce overlapping schedules, exceed budget caps, and omit contingency reserves or safety tasks.
-Teams need a transparent multi-agent workflow that catches math, timing, and risk mistakes automatically before a human signs off.
-This app coordinates three specialized agents alongside deterministic code checks to deliver an audited, exportable INR event plan.
+## Problem in 3 Lines
+College fest and hackathon organizers struggle with disconnected spreadsheets for campus permissions, sponsor deliverables, day-of stage timings, and student volunteer shifts.
+Single-prompt AI planners produce generic advice that misses same-venue schedule clashes, double-booked volunteers, and realistic campus turnout math.
+**FestFlow** combines a 2-stage AI pipeline (**Planner → Volunteer Coordinator**) with deterministic TypeScript validators in a unified sidebar dashboard.
 
 ---
 
-## Requirement Coverage
+## Feature & Requirement Coverage
 
-| Requirement | File / Feature That Covers It |
+| Requirement | Implementation |
 | --- | --- |
-| Event input form (type, date, budget in ₹, guests, notes) + sample chips | `src/components/StartScreen.tsx`, `src/engine/prompts/index.ts` (`SAMPLE_EVENTS`) |
-| Three distinct AI agents (Mastermind, Workhorse, Devil's Advocate) | `src/engine/prompts/{mastermind,workhorse,devilsAdvocate}.ts`, `src/engine/orchestrator.ts` |
-| Max 3 rework rounds per step (`schedule`, `budget`, `checklist`) | `src/engine/orchestrator.ts` (`MAX_REWORK_ROUNDS = 3`) |
-| Plain-code math, dates, and rule checks (not in LLM) | `src/lib/plan-math.ts`, `src/lib/validators.ts`, `src/engine/codeChecks.ts` |
-| Zod validation for all LLM JSON outputs + 1 retry on bad JSON | `src/lib/validators.ts`, `src/engine/serverClient.ts` |
-| Provider fallback (Gemini -> OpenAI backup -> Offline sample fallback) | `src/engine/serverClient.ts`, `api/agent.ts`, `src/engine/backupEngine.ts` |
-| Server-side API keys only (never in browser bundle) | `api/agent.ts`, `vite.config.ts`, `.env.example` |
-| Live view of active agent, debate feed, and Plan Health Score | `src/components/WorkingScreen.tsx`, `src/engine/orchestrator.ts` |
-| Log of mistakes caught and fixed (collapsible + expandable) | `src/components/ResultScreen.tsx` (`Mistakes Caught` panel) |
-| Human approval gate + targeted step revision before final output | `src/components/ResultScreen.tsx` (fixed bottom Approve bar), `runRevisionWorkflow` |
-| Schedule timeline, Budget donut chart (₹), tickable Checklist | `src/components/ResultScreen.tsx` |
-| Exports: PDF, Markdown, JSON, Calendar (`.ics`), Invites & Vendor Brief | `src/utils/event-pdf.ts`, `src/utils/event-ics.ts`, `src/utils/event-invites.ts` |
-| Inline plan editing with live code checks + What-If budget scaler | `src/components/ResultScreen.tsx`, `src/utils/event-budget.ts` |
-| Local saved plans history + side-by-side comparison | `src/utils/event-storage.ts`, `src/components/ComparePlansModal.tsx` |
+| 2-Stage Pipeline (`Planner` -> `Volunteer Coordinator`) | `src/features/pipeline/{prompts,orchestrator,llmClient,backupEngine}.ts` |
+| College Event Focus (permissions, venues, sponsors, teams) | `src/features/pipeline/prompts.ts`, `OverviewView.tsx` |
+| Volunteer & Team Assignment Board (roles, shifts, status) | `src/features/volunteers/VolunteerBoardView.tsx`, `checkVolunteerAlerts()` |
+| Sponsor Tracker (tier, ₹ amount, deliverables, status) | `src/features/sponsors/SponsorTrackerView.tsx`, `computeSponsorMetrics()` |
+| Day-of Run Sheet with Live Timeline + ICS/PDF export | `src/features/run-sheet/{RunSheetView.tsx,exportRunSheet.ts}` |
+| Registration Count Estimator by Event Type | `src/features/estimator/RegistrationEstimatorView.tsx`, `estimateRegistrations()` |
+| Dashboard Layout with Sidebar Nav + Light/Dark Theme | `src/App.tsx`, `SidebarNav.tsx`, `src/lib/theme.ts`, `ThemeProvider.tsx` |
+| Deterministic Shift, Venue & Budget Math + Zod Validation | `src/lib/{validators,fest-math}.ts` |
+| Server-side AI Proxy + Rate Limiting + Provider Fallback | `api/agent.ts`, `src/lib/{rate-limit,cache,errors}.ts` |
 
 ---
 
-## Shared Data Types
+## Shared Data Contracts (`src/features/pipeline/types.ts`)
 
-Defined in [`src/engine/types.ts`](src/engine/types.ts) and validated at runtime via Zod schemas in [`src/lib/validators.ts`](src/lib/validators.ts):
-
-```ts
-export interface EventInput {
-  eventType: string;
-  date: string; // YYYY-MM-DD (today or future)
-  budget: number; // > 0 (INR ₹)
-  guests: number; // > 0
-  notes: string;
-}
-
-export type PlanStepId = 'schedule' | 'budget' | 'checklist';
-
-export interface MastermindStep {
-  id: PlanStepId;
-  instruction: string;
-  rules: string[]; // 3 to 5 acceptance rules
-}
-
-export interface ScheduleItem {
-  start: string; // HH:MM (24h)
-  end: string;   // HH:MM (24h, strictly > start)
-  title: string;
-  owner: string;
-}
-
-export interface BudgetItem {
-  category: string;
-  amount: number; // >= 0 (INR ₹)
-  note: string;
-}
-
-export interface ChecklistItem {
-  task: string;
-  owner: string;
-  due: string; // YYYY-MM-DD (<= event date)
-}
-
-export interface ReviewIssue {
-  severity: 'critical' | 'major' | 'minor';
-  problem: string;
-  fix: string;
-}
-
-export interface EngineEvent {
-  agent: 'mastermind' | 'workhorse' | 'devils_advocate' | 'code_checks' | 'human' | 'system';
-  step: PlanStepId | '';
-  round: number;
-  status: 'working' | 'passed' | 'rework' | 'flagged' | 'waiting';
-  message: string;
-  time: string;
-}
-
-export interface HealthScoreState {
-  score: number; // 0..100
-  delta: number;
-  reason: string;
-}
-```
+- **`FestBrief`:** Event metadata (`festName`, `category`, `collegeName`, `date`, `expectedFootfall`, `budgetInr`, `campusReach`, `ticketPriceInr`, `teamSizeAvg`, `venues`, `notes`).
+- **`PlannerAgentOutput`:** `{ summary, runSheet, permissions, sponsors }`.
+- **`CoordinatorAgentOutput`:** `{ summary, volunteerTeams, briefingNotes }`.
+- **`FestPlanState`:** Hydrated dashboard state combining brief, stage summaries, run-sheet statuses (`upcoming | live | done`), permissions (`pending | submitted | approved`), sponsor deals (`pledged | confirmed | paid`), and volunteer shifts (`assigned | active | completed`).

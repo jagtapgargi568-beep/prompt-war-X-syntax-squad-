@@ -1,8 +1,4 @@
-import type {
-  CoordinatorAgentOutput,
-  FestBrief,
-  PlannerAgentOutput,
-} from './types';
+import type { CoordinatorAgentOutput, FestBrief, PlannerAgentOutput } from './types';
 
 function shiftDateBefore(dateISO: string, daysBefore: number): string {
   const parts = dateISO.split('-').map(Number);
@@ -74,17 +70,20 @@ export function runDemoPlanner(brief: FestBrief): PlannerAgentOutput {
       permissions: [
         {
           authority: 'Dean of Student Affairs',
-          requirement: 'External college visitor entry & wrist-band verification approval',
+          requirement:
+            'External college visitor entry & wrist-band verification approval',
           deadline: shiftDateBefore(brief.date, 7),
         },
         {
           authority: 'Campus Estate & Sound Cell',
-          requirement: 'Outdoor PA sound permit up to 22:00 curfew + DG backup clearance',
+          requirement:
+            'Outdoor PA sound permit up to 22:00 curfew + DG backup clearance',
           deadline: shiftDateBefore(brief.date, 5),
         },
         {
           authority: 'Chief Security Officer',
-          requirement: 'Barricade layout, emergency ambulance lane & pro-show green room pass',
+          requirement:
+            'Barricade layout, emergency ambulance lane & pro-show green room pass',
           deadline: shiftDateBefore(brief.date, 3),
         },
       ],
@@ -93,7 +92,11 @@ export function runDemoPlanner(brief: FestBrief): PlannerAgentOutput {
           name: 'Apex Beverage Co.',
           tier: 'Title',
           amountInr: Math.round(brief.budgetInr * 0.35),
-          deliverables: ['Main Stage Backdrop Logo', '2 Sampling Booths', '3 MC Mentions'],
+          deliverables: [
+            'Main Stage Backdrop Logo',
+            '2 Sampling Booths',
+            '3 MC Mentions',
+          ],
           status: 'confirmed',
           pointOfContact: 'Riya Deshmukh (Sponsorship Head)',
         },
@@ -166,7 +169,8 @@ export function runDemoPlanner(brief: FestBrief): PlannerAgentOutput {
         },
         {
           authority: 'Auditorium & Electrical Maintenance',
-          requirement: 'Multi-plug extension towers and AC chiller extension till 18:00',
+          requirement:
+            'Multi-plug extension towers and AC chiller extension till 18:00',
           deadline: shiftDateBefore(brief.date, 3),
         },
       ],
@@ -263,7 +267,11 @@ export function runDemoPlanner(brief: FestBrief): PlannerAgentOutput {
         name: 'NovaCloud AI',
         tier: 'Title',
         amountInr: Math.round(brief.budgetInr * 0.42),
-        deliverables: ['Title Naming Rights', 'API Prize Track ₹35k', 'Recruiting Table'],
+        deliverables: [
+          'Title Naming Rights',
+          'API Prize Track ₹35k',
+          'Recruiting Table',
+        ],
         status: 'confirmed',
         pointOfContact: 'Meera Kulkarni (Sponsor Lead)',
       },
@@ -350,7 +358,7 @@ export function runDemoCoordinator(
         role: 'Security & NOC Gate Lead',
         team: 'Permissions & Security',
         venue: sLast.venue,
-        shiftStart: '17:00',
+        shiftStart: sLast.start,
         shiftEnd: sLast.end,
         linkedSlotTitle: sLast.title,
       },
@@ -359,7 +367,7 @@ export function runDemoCoordinator(
         role: 'Stage & Crowd Ops',
         team: 'Stage & Crowd',
         venue: s1.venue,
-        shiftStart: '15:00',
+        shiftStart: s2.start,
         shiftEnd: sLast.end,
         linkedSlotTitle: s1.title,
       },

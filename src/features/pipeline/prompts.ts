@@ -99,7 +99,8 @@ export const FEST_PRESETS: FestPreset[] = [
       ticketPriceInr: 0,
       teamSizeAvg: 4,
       venues: ['Main Auditorium', 'Innovation Lab 2', 'Atrium Booths'],
-      notes: 'Overnight campus stay approval, sponsor API workshops, midnight snacks & power backup.',
+      notes:
+        'Overnight campus stay approval, sponsor API workshops, midnight snacks & power backup.',
     },
   },
   {
@@ -116,7 +117,8 @@ export const FEST_PRESETS: FestPreset[] = [
       ticketPriceInr: 149,
       teamSizeAvg: 1,
       venues: ['Seminar Hall A', 'CS Lab Complex'],
-      notes: 'Hands-on cloud credits lab, certificate verification, projector & Wi-Fi load test.',
+      notes:
+        'Hands-on cloud credits lab, certificate verification, projector & Wi-Fi load test.',
     },
   },
   {
@@ -133,7 +135,8 @@ export const FEST_PRESETS: FestPreset[] = [
       ticketPriceInr: 299,
       teamSizeAvg: 1,
       venues: ['Open Air Amphitheatre', 'Main Quad Stalls', 'Green Room Wing'],
-      notes: 'Battle of bands, pro-night sound curfew 22:00, sponsor food court & QR gate wristbands.',
+      notes:
+        'Battle of bands, pro-night sound curfew 22:00, sponsor food court & QR gate wristbands.',
     },
   },
 ];

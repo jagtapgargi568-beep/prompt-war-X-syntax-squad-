@@ -1,4 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { AlertCircle, Menu } from 'lucide-react';
 import { OverviewView } from './features/dashboard/OverviewView';
 import { SidebarNav } from './features/dashboard/SidebarNav';
@@ -103,7 +111,8 @@ export function App(): React.JSX.Element {
     model: 'gemini-2.5-flash',
   });
   const [plannerStatus, setPlannerStatus] = useState<PipelineStageStatus>('done');
-  const [coordinatorStatus, setCoordinatorStatus] = useState<PipelineStageStatus>('done');
+  const [coordinatorStatus, setCoordinatorStatus] =
+    useState<PipelineStageStatus>('done');
   const [events, setEvents] = useState<PipelineEvent[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -113,15 +122,19 @@ export function App(): React.JSX.Element {
     let mounted = true;
     fetch('/api/agent')
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { configured?: boolean; defaultProvider?: 'gemini' | 'openai' } | null) => {
-        if (!mounted || !data?.configured || !data.defaultProvider) return;
-        const provider = data.defaultProvider;
-        setPipelineConfig({
-          mode: 'server_live',
-          provider,
-          model: provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini',
-        });
-      })
+      .then(
+        (
+          data: { configured?: boolean; defaultProvider?: 'gemini' | 'openai' } | null
+        ) => {
+          if (!mounted || !data?.configured || !data.defaultProvider) return;
+          const provider = data.defaultProvider;
+          setPipelineConfig({
+            mode: 'server_live',
+            provider,
+            model: provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini',
+          });
+        }
+      )
       .catch(() => {
         // Offline / static preview safely keeps Demo Mode active
       });
@@ -208,15 +221,18 @@ export function App(): React.JSX.Element {
     }));
   }, []);
 
-  const handleAddSlot = useCallback((slot: Omit<RunSheetSlot, 'id' | 'status'>): void => {
-    setPlanState((prev) => ({
-      ...prev,
-      runSheet: [
-        ...prev.runSheet,
-        { ...slot, id: `slot-${Date.now()}`, status: 'upcoming' },
-      ],
-    }));
-  }, []);
+  const handleAddSlot = useCallback(
+    (slot: Omit<RunSheetSlot, 'id' | 'status'>): void => {
+      setPlanState((prev) => ({
+        ...prev,
+        runSheet: [
+          ...prev.runSheet,
+          { ...slot, id: `slot-${Date.now()}`, status: 'upcoming' },
+        ],
+      }));
+    },
+    []
+  );
 
   const handleCycleVolunteerStatus = useCallback((id: string): void => {
     const order: VolunteerStatus[] = ['assigned', 'active', 'completed'];

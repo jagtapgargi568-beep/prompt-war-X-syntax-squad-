@@ -130,7 +130,8 @@ export async function runFestPipeline(
   onEvent({
     stage: 'coordinator',
     status: 'running',
-    message: 'Stage 2 Volunteer Coordinator scheduling student teams across venues and shifts...',
+    message:
+      'Stage 2 Volunteer Coordinator scheduling student teams across venues and shifts...',
     time: timestampNow(),
   });
 

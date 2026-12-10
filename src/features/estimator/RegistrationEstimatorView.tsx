@@ -44,7 +44,8 @@ export function RegistrationEstimatorView({
           Registration Count Estimator
         </h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Deterministic turnout, team-count, food/swag buffer, and volunteer ratio calculator by college event category.
+          Deterministic turnout, team-count, food/swag buffer, and volunteer ratio
+          calculator by college event category.
         </p>
       </div>
 
@@ -181,7 +182,8 @@ export function RegistrationEstimatorView({
                 {estimate.estimatedRegistrations}
               </p>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                ~{estimate.conversionRatePct}% reach conversion · {estimate.estimatedTeams} team(s)
+                ~{estimate.conversionRatePct}% reach conversion ·{' '}
+                {estimate.estimatedTeams} team(s)
               </p>
             </div>
 
@@ -194,13 +196,17 @@ export function RegistrationEstimatorView({
                 {estimate.expectedCheckIns}
               </p>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                {estimate.showUpRatePct}% historical show-up · Prep {estimate.foodAndSwagBuffer} swag kits
+                {estimate.showUpRatePct}% historical show-up · Prep{' '}
+                {estimate.foodAndSwagBuffer} swag kits
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                <Users
+                  className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
+                  aria-hidden="true"
+                />
                 Recommended Volunteers
               </div>
               <p className="mt-1 font-mono text-2xl font-bold text-slate-900 dark:text-slate-50">
@@ -216,7 +222,10 @@ export function RegistrationEstimatorView({
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                <Calculator className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+                <Calculator
+                  className="h-4 w-4 text-teal-600 dark:text-teal-400"
+                  aria-hidden="true"
+                />
                 Projected Ticket Revenue
               </div>
               <p className="mt-1 font-mono text-2xl font-bold text-slate-900 dark:text-slate-50">

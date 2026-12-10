@@ -1,6 +1,7 @@
 (function () {
   try {
-    var stored = localStorage.getItem('agent_trio_theme');
+    var key = 'festflow_theme';
+    var stored = window.localStorage.getItem(key);
     var pref =
       stored === 'light' || stored === 'dark' || stored === 'system'
         ? stored
@@ -18,5 +19,7 @@
       root.classList.remove('dark');
       root.style.colorScheme = 'light';
     }
-  } catch (_e) {}
+  } catch (e) {
+    // Fallback safely to light mode on storage/DOM errors
+  }
 })();

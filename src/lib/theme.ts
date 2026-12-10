@@ -1,11 +1,11 @@
 /**
- * Theme constants, types, and DOM/localStorage helpers for Light / Dark / System mode.
+ * Theme constants, types, and DOM/localStorage helpers for FestFlow (Light / Dark / System).
  */
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
-export const THEME_STORAGE_KEY = 'agent_trio_theme';
+export const THEME_STORAGE_KEY = 'festflow_theme';
 export const DEFAULT_THEME: ThemePreference = 'system';
 
 export const THEME_CYCLE_ORDER: ThemePreference[] = ['system', 'light', 'dark'];
@@ -16,18 +16,20 @@ export const THEME_LABELS: Record<ThemePreference, string> = {
   dark: 'Dark',
 };
 
-/** Centralized donut chart palettes for light and dark themes (single source of truth). */
-export const DONUT_PALETTE: Record<ResolvedTheme, { track: string; slices: string[] }> =
-  {
-    light: {
-      track: '#E7E5E4',
-      slices: ['#EA580C', '#1C1917', '#FB923C', '#57534E', '#FDBA74', '#A8A29E'],
-    },
-    dark: {
-      track: '#292524',
-      slices: ['#FB923C', '#F5F5F4', '#EA580C', '#A8A29E', '#FDBA74', '#78716C'],
-    },
-  };
+/** Centralized accent tokens used across FestFlow charts and badges. */
+export const FEST_PALETTE: Record<
+  ResolvedTheme,
+  { track: string; segments: string[] }
+> = {
+  light: {
+    track: '#E2E8F0',
+    segments: ['#4F46E5', '#0D9488', '#7C3AED', '#0284C7', '#D97706', '#64748B'],
+  },
+  dark: {
+    track: '#1F2937',
+    segments: ['#818CF8', '#2DD4BF', '#A78BFA', '#38BDF8', '#FBBF24', '#94A3B8'],
+  },
+};
 
 /** Type guard for valid ThemePreference strings. */
 export function isThemePreference(value: unknown): value is ThemePreference {
@@ -53,7 +55,7 @@ export function writeStoredTheme(theme: ThemePreference): void {
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
-    // Ignore storage quota / private mode failures
+    // Ignore storage quota or private browsing errors
   }
 }
 
@@ -66,7 +68,7 @@ export function resolveTheme(pref: ThemePreference): ResolvedTheme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-/** Applies or removes the `.dark` class on <html> synchronously. */
+/** Applies or removes the `.dark` class on `<html>` synchronously. */
 export function applyThemeClass(resolved: ResolvedTheme): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;

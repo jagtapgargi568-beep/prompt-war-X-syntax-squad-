@@ -1,5 +1,6 @@
 {
-  "name": "event-manager",
+  "name": "festflow",
+  "description": "FestFlow — AI Planner for College Fests and Tech Events",
   "private": true,
   "version": "1.0.0",
   "type": "module",

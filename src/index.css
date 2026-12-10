@@ -3,26 +3,28 @@
 
 @layer base {
   :root {
-    --background: #faf9f6;
-    --foreground: #1c1917;
+    --background: #f8fafc;
+    --foreground: #0f172a;
     --card: #ffffff;
-    --border: #e7e5e4;
-    --muted: #f5f5f4;
-    --primary: #ea580c;
+    --border: #e2e8f0;
+    --muted: #f1f5f9;
+    --primary: #4f46e5;
+    --secondary: #0d9488;
   }
 
   .dark {
-    --background: #0c0a09;
-    --foreground: #f5f5f4;
-    --card: #1c1917;
-    --border: #292524;
-    --muted: #292524;
-    --primary: #fb923c;
+    --background: #09090b;
+    --foreground: #f8fafc;
+    --card: #111827;
+    --border: #1f2937;
+    --muted: #1e293b;
+    --primary: #818cf8;
+    --secondary: #2dd4bf;
   }
 
   body {
     font-family:
-      'Inter',
+      'DM Sans',
       -apple-system,
       BlinkMacSystemFont,
       sans-serif;
@@ -34,7 +36,7 @@
   h2,
   h3,
   .font-display {
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-family: 'Space Grotesk', 'DM Sans', sans-serif;
   }
 
   code,
@@ -47,21 +49,6 @@
     outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
-}
-
-@keyframes screen-enter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-screen-enter {
-  animation: screen-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -79,16 +66,17 @@
   :root,
   .dark {
     --background: #ffffff;
-    --foreground: #1c1917;
+    --foreground: #0f172a;
     --card: #ffffff;
-    --border: #e7e5e4;
-    --muted: #f5f5f4;
-    --primary: #ea580c;
+    --border: #e2e8f0;
+    --muted: #f1f5f9;
+    --primary: #4f46e5;
+    --secondary: #0d9488;
     color-scheme: light !important;
   }
 
   body {
     background-color: #ffffff !important;
-    color: #1c1917 !important;
+    color: #0f172a !important;
   }
 }

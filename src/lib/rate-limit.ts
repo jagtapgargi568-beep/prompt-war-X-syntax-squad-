@@ -1,5 +1,6 @@
 /**
- * In-memory sliding-window rate limiter for API endpoints.
+ * Rate limiter with optional Upstash Redis REST support for distributed serverless deployments
+ * and automatic in-memory sliding-window fallback.
  */
 
 export const RATE_LIMIT_WINDOW_MS = 60 * 1000;
@@ -7,6 +8,13 @@ export const RATE_LIMIT_MAX_REQUESTS = 30;
 
 interface Bucket {
   timestamps: number[];
+}
+
+export interface RateLimitResult {
+  allowed: boolean;
+  remaining: number;
+  retryAfterSeconds: number;
+  backend?: 'upstash' | 'memory';
 }
 
 export class SlidingWindowRateLimiter {
@@ -19,15 +27,8 @@ export class SlidingWindowRateLimiter {
     this.maxRequests = maxRequests;
   }
 
-  /** Checks and records a request for the given client key. */
-  public check(
-    clientKey: string,
-    now = Date.now()
-  ): {
-    allowed: boolean;
-    remaining: number;
-    retryAfterSeconds: number;
-  } {
+  /** Checks and records a request for the given client key in memory. */
+  public check(clientKey: string, now = Date.now()): RateLimitResult {
     const cutoff = now - this.windowMs;
     const bucket = this.buckets.get(clientKey) ?? { timestamps: [] };
     bucket.timestamps = bucket.timestamps.filter((ts) => ts > cutoff);
@@ -40,6 +41,7 @@ export class SlidingWindowRateLimiter {
         allowed: false,
         remaining: 0,
         retryAfterSeconds: Math.ceil(retryAfterMs / 1000),
+        backend: 'memory',
       };
     }
 
@@ -49,10 +51,58 @@ export class SlidingWindowRateLimiter {
       allowed: true,
       remaining: this.maxRequests - bucket.timestamps.length,
       retryAfterSeconds: 0,
+      backend: 'memory',
     };
   }
 
-  /** Resets all tracked rate-limit buckets. */
+  /** Uses Upstash Redis REST sliding counter when configured, otherwise falls back to in-memory limiter. */
+  public async checkDistributed(clientKey: string): Promise<RateLimitResult> {
+    const restUrl = process.env.UPSTASH_REDIS_REST_URL;
+    const restToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+    if (!restUrl || !restToken) {
+      return this.check(clientKey);
+    }
+
+    try {
+      const windowSec = Math.max(1, Math.ceil(this.windowMs / 1000));
+      const redisKey = `festflow:rl:${clientKey}`;
+      const res = await fetch(`${restUrl.replace(/\/$/, '')}/pipeline`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${restToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify([
+          ['INCR', redisKey],
+          ['EXPIRE', redisKey, windowSec, 'NX'],
+          ['TTL', redisKey],
+        ]),
+      });
+
+      if (!res.ok) return this.check(clientKey);
+      const data = (await res.json()) as Array<{ result?: number }>;
+      const count = Number(data?.[0]?.result ?? 1);
+      const ttl = Math.max(1, Number(data?.[2]?.result ?? windowSec));
+      if (count > this.maxRequests) {
+        return {
+          allowed: false,
+          remaining: 0,
+          retryAfterSeconds: ttl,
+          backend: 'upstash',
+        };
+      }
+      return {
+        allowed: true,
+        remaining: Math.max(0, this.maxRequests - count),
+        retryAfterSeconds: 0,
+        backend: 'upstash',
+      };
+    } catch {
+      return this.check(clientKey);
+    }
+  }
+
+  /** Resets all tracked in-memory rate-limit buckets. */
   public reset(): void {
     this.buckets.clear();
   }

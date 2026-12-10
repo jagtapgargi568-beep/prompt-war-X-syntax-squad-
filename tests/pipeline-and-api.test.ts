@@ -73,6 +73,7 @@ describe('FestFlow 2-stage AI pipeline, fallback, and /api/agent', () => {
     expect(getRes.body).toEqual({
       configured: false,
       defaultProvider: null,
+      distributedBackend: false,
       providers: { gemini: false, openai: false },
     });
 
@@ -222,6 +223,8 @@ describe('FestFlow 2-stage AI pipeline, fallback, and /api/agent', () => {
       'planner:done',
       'coordinator:running',
       'coordinator:done',
+      'critic:running',
+      'critic:done',
     ]);
 
     // Validate schemas directly too

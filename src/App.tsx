@@ -110,7 +110,7 @@ function ViewFallback(): React.JSX.Element {
   );
 }
 
-/** Root FestFlow dashboard controller coordinating 2-stage planning, Critic audit, and feature views. */
+/** Root Shubh Utsav controller coordinating planning and feature views. */
 export function App(): React.JSX.Element {
   const initialBrief = FEST_PRESETS[0].brief;
   const [planState, setPlanState] = useState<FestPlanState>(() =>
@@ -194,7 +194,7 @@ export function App(): React.JSX.Element {
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
         setPlannerStatus('error');
-        setErrorMsg(toErrorMessage(err, 'Unable to run FestFlow pipeline.'));
+        setErrorMsg(toErrorMessage(err, 'Unable to run Shubh Utsav pipeline.'));
       } finally {
         setIsRunning(false);
       }
@@ -355,7 +355,7 @@ export function App(): React.JSX.Element {
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-slate-50">
       <a
-        href="#festflow-main"
+        href="#shubh-utsav-main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white"
       >
         Skip to workspace content
@@ -418,7 +418,7 @@ export function App(): React.JSX.Element {
           </div>
         </header>
 
-        <main id="festflow-main" className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+        <main id="shubh-utsav-main" className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
           {errorMsg && (
             <div
               role="alert"

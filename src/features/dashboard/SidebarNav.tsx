@@ -34,7 +34,7 @@ interface NavItemConfig {
   badge?: string | number;
 }
 
-/** Persistent left sidebar navigation for FestFlow dashboard modules. */
+/** Persistent left sidebar navigation for Shubh Utsav modules. */
 export function SidebarNav({
   activeSection,
   mobileOpen,
@@ -80,7 +80,7 @@ export function SidebarNav({
             </span>
             <div>
               <span className="font-display block text-base font-bold tracking-tight text-slate-900 dark:text-slate-50">
-                FestFlow
+                Shubh Utsav
               </span>
               <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
                 Campus Event OS
@@ -98,7 +98,7 @@ export function SidebarNav({
           </button>
         </div>
 
-        <nav aria-label="FestFlow workspace sections" className="space-y-1">
+        <nav aria-label="Shubh Utsav workspace sections" className="space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeSection === item.id;

@@ -90,7 +90,7 @@ function hydrateState(
 }
 
 /**
- * Executes the full FestFlow pipeline:
+ * Executes the full Shubh Utsav planning pipeline:
  * Stage 1 (Planner, T=0.25) -> Stage 2 (Coordinator, T=0.25) -> Independent Critic (T=0.65 / alternate model) + auto-fix.
  */
 export async function runFestPipeline(
@@ -176,7 +176,7 @@ export async function runFestPipeline(
     time: timestampNow(),
   });
 
-  // Independent Critic / Devil's Advocate pass (higher temp 0.65 & alternate provider when live)
+  // Independent Auditor pass (higher temp 0.65 & alternate provider when live)
   onEvent({
     stage: 'critic',
     status: 'running',

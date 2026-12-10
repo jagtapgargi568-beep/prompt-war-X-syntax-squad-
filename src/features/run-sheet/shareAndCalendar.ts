@@ -59,7 +59,7 @@ export function decodePlanFromHash(hash: string): FestPlanState | null {
   }
 }
 
-/** Builds RFC-5545 `.ics` calendar string for the FestFlow day-of run sheet. */
+/** Builds RFC-5545 `.ics` calendar string for the Shubh Utsav schedule. */
 export function buildFestIcsContent(
   brief: FestBrief,
   runSheet: RunSheetSlot[]
@@ -71,7 +71,7 @@ export function buildFestIcsContent(
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//FestFlow//College Fest & Tech Event Planner//EN',
+    'PRODID:-//Shubh Utsav//Indian Family Event Planner//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
   ];
@@ -79,7 +79,7 @@ export function buildFestIcsContent(
   runSheet.forEach((slot, idx) => {
     lines.push(
       'BEGIN:VEVENT',
-      `UID:festflow-${brief.date}-${idx}@local`,
+      `UID:shubh-utsav-${brief.date}-${idx}@local`,
       `DTSTAMP:${stamp}`,
       `DTSTART:${toIcsDateTime(brief.date, slot.start)}`,
       `DTEND:${toIcsDateTime(brief.date, slot.end)}`,
@@ -102,7 +102,7 @@ export function downloadFestIcs(brief: FestBrief, runSheet: RunSheetSlot[]): voi
   const a = document.createElement('a');
   a.href = url;
   const slug = brief.festName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  a.download = `${slug || 'festflow'}-run-sheet.ics`;
+  a.download = `${slug || 'shubh-utsav'}-run-sheet.ics`;
   a.click();
   URL.revokeObjectURL(url);
 }

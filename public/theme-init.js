@@ -1,6 +1,6 @@
 (function () {
   try {
-    var key = 'festflow_theme';
+    var key = 'shubh_utsav_theme';
     var stored = window.localStorage.getItem(key);
     var pref =
       stored === 'light' || stored === 'dark' || stored === 'system'

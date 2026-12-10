@@ -128,7 +128,7 @@ export function VolunteerBoardView({
             <input
               id="vol-name"
               required
-              placeholder="e.g., Rohan Patil"
+              placeholder="e.g., Coordinator Name"
               value={memberName}
               onChange={(e) => setMemberName(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-950"

@@ -1,11 +1,11 @@
 /**
- * Theme constants, types, and DOM/localStorage helpers for FestFlow (Light / Dark / System).
+ * Theme constants, types, and DOM/localStorage helpers for Shubh Utsav (Light / Dark / System).
  */
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
-export const THEME_STORAGE_KEY = 'festflow_theme';
+export const THEME_STORAGE_KEY = 'shubh_utsav_theme';
 export const DEFAULT_THEME: ThemePreference = 'system';
 
 export const THEME_CYCLE_ORDER: ThemePreference[] = ['system', 'light', 'dark'];
@@ -16,7 +16,7 @@ export const THEME_LABELS: Record<ThemePreference, string> = {
   dark: 'Dark',
 };
 
-/** Centralized accent tokens used across FestFlow charts and badges. */
+/** Centralized accent tokens used across Shubh Utsav charts and badges. */
 export const FEST_PALETTE: Record<
   ResolvedTheme,
   { track: string; segments: string[] }

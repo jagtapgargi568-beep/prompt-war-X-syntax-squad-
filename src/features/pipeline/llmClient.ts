@@ -18,7 +18,7 @@ const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
 
 const llmCache = new TtlCache<unknown>();
 
-/** Clears the in-memory FestFlow LLM response cache. */
+/** Clears the in-memory Shubh Utsav LLM response cache. */
 export function clearLlmCache(): void {
   llmCache.clear();
 }

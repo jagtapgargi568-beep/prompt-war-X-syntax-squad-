@@ -10,8 +10,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary'],
-      include: ['src/lib/**', 'src/engine/**', 'src/utils/**', 'api/**'],
-      exclude: ['src/engine/types.ts'],
+      include: ['src/lib/**', 'src/features/**', 'api/**'],
+      exclude: ['src/features/pipeline/types.ts'],
     },
   },
 });

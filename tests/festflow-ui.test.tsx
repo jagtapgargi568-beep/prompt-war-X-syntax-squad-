@@ -6,11 +6,13 @@ import { App } from '../src/App';
 import { ThemeProvider } from '../src/components/ThemeProvider';
 import { FEST_PRESETS } from '../src/features/pipeline/prompts';
 import {
-  buildFestIcsContent,
   buildFestPdf,
-  downloadFestIcs,
   downloadFestPdf,
 } from '../src/features/run-sheet/exportRunSheet';
+import {
+  buildFestIcsContent,
+  downloadFestIcs,
+} from '../src/features/run-sheet/shareAndCalendar';
 import {
   runDemoCoordinator,
   runDemoPlanner,
@@ -113,7 +115,9 @@ describe('FestFlow UI dashboard, sidebar navigation, exports, and accessibility'
     fireEvent.click(screen.getByRole('button', { name: /^Estimator/i }));
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: /Registration Count Estimator/i })
+        screen.getByRole('heading', {
+          name: /Registration Estimator & City Benchmarks/i,
+        })
       ).toBeInTheDocument();
     });
     fireEvent.click(screen.getByRole('button', { name: /Cultural Fest & Pro-Show/i }));
@@ -156,6 +160,8 @@ describe('FestFlow UI dashboard, sidebar navigation, exports, and accessibility'
         status: 'assigned' as const,
       })),
       briefingNotes: c.briefingNotes,
+      reviews: [],
+      healthScore: 100,
       usedDemoFallback: true,
     };
 

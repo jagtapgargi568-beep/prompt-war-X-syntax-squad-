@@ -1,9 +1,7 @@
 import { runFestPipeline } from '../src/features/pipeline/orchestrator';
 import { FEST_PRESETS } from '../src/features/pipeline/prompts';
-import {
-  buildFestIcsContent,
-  buildFestPdf,
-} from '../src/features/run-sheet/exportRunSheet';
+import { buildFestPdf } from '../src/features/run-sheet/exportRunSheet';
+import { buildFestIcsContent } from '../src/features/run-sheet/shareAndCalendar';
 
 function assert(cond: boolean, msg: string): void {
   if (!cond) throw new Error(`Smoke test failed: ${msg}`);

@@ -6,13 +6,13 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    exclude: ['tests/e2e/**', 'node_modules/**'],
+    exclude: ['node_modules/**'],
     setupFiles: ['./tests/setup.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary'],
-      include: ['src/lib/**', 'src/features/**', 'api/**'],
-      exclude: ['src/features/pipeline/types.ts'],
+      include: ['src/lib/**', 'src/features/**', 'src/api/**', 'api/**'],
+      exclude: ['src/features/chat/types.ts'],
     },
   },
 });

@@ -1,624 +1,416 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, RotateCcw, SlidersHorizontal } from 'lucide-react';
-import { StartScreen } from './components/StartScreen';
-import { runEngineWorkflow, runRevisionWorkflow } from './engine/orchestrator';
-import { SAMPLE_EVENTS } from './engine/prompts';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, Menu } from 'lucide-react';
+import { OverviewView } from './features/dashboard/OverviewView';
+import { SidebarNav } from './features/dashboard/SidebarNav';
+import { runDemoCoordinator, runDemoPlanner } from './features/pipeline/backupEngine';
+import { runFestPipeline } from './features/pipeline/orchestrator';
+import { FEST_PRESETS } from './features/pipeline/prompts';
 import type {
-  AgentRole,
-  ApprovedOutputs,
-  BudgetItem,
-  EngineConfig,
-  EngineEvent,
-  EventInput,
-  HealthScoreState,
-  MastermindOutput,
-  MistakeLogEntry,
-  PlanStepId,
-  StepProgress,
-} from './engine/types';
+  EngineMode,
+  FestBrief,
+  FestPlanState,
+  NavSectionId,
+  PermissionStatus,
+  PipelineConfig,
+  PipelineEvent,
+  PipelineStageStatus,
+  RunSheetSlot,
+  RunSlotStatus,
+  SponsorDeal,
+  SponsorStatus,
+  VolunteerAssignment,
+  VolunteerStatus,
+} from './features/pipeline/types';
 import { toErrorMessage } from './lib/errors';
-import {
-  deleteSavedPlan,
-  loadSavedPlans,
-  upsertSavedPlan,
-  type SavedEventPlan,
-} from './utils/event-storage';
+import { estimateRegistrations } from './lib/fest-math';
 
-const WorkingScreen = lazy(() => import('./components/WorkingScreen'));
-const ResultScreen = lazy(() => import('./components/ResultScreen'));
-const AgentConfigModal = lazy(() => import('./components/AgentConfigModal'));
 const ThemeToggle = lazy(() => import('./components/ThemeToggle'));
+const RunSheetView = lazy(() =>
+  import('./features/run-sheet/RunSheetView').then((m) => ({ default: m.RunSheetView }))
+);
+const VolunteerBoardView = lazy(() =>
+  import('./features/volunteers/VolunteerBoardView').then((m) => ({
+    default: m.VolunteerBoardView,
+  }))
+);
+const SponsorTrackerView = lazy(() =>
+  import('./features/sponsors/SponsorTrackerView').then((m) => ({
+    default: m.SponsorTrackerView,
+  }))
+);
+const RegistrationEstimatorView = lazy(() =>
+  import('./features/estimator/RegistrationEstimatorView').then((m) => ({
+    default: m.RegistrationEstimatorView,
+  }))
+);
+const PromptsExportView = lazy(() =>
+  import('./features/dashboard/PromptsExportView').then((m) => ({
+    default: m.PromptsExportView,
+  }))
+);
 
-type Screen = 'start' | 'working' | 'result';
+function buildInitialPlanState(brief: FestBrief): FestPlanState {
+  const planner = runDemoPlanner(brief);
+  const coordinator = runDemoCoordinator(brief, planner);
+  return {
+    brief,
+    plannerSummary: planner.summary,
+    coordinatorSummary: coordinator.summary,
+    runSheet: planner.runSheet.map((s, idx) => ({
+      ...s,
+      id: `slot-${idx + 1}`,
+      status: idx === 0 ? 'live' : 'upcoming',
+    })),
+    permissions: planner.permissions.map((p, idx) => ({
+      ...p,
+      id: `perm-${idx + 1}`,
+      status: idx === 0 ? 'submitted' : 'pending',
+    })),
+    sponsors: planner.sponsors.map((sp, idx) => ({
+      ...sp,
+      id: `sp-${idx + 1}`,
+    })),
+    volunteerTeams: coordinator.volunteerTeams.map((v, idx) => ({
+      ...v,
+      id: `vol-${idx + 1}`,
+      status: idx < 2 ? 'active' : 'assigned',
+    })),
+    briefingNotes: coordinator.briefingNotes,
+    usedDemoFallback: true,
+  };
+}
 
-const INITIAL_MESSAGES: Record<AgentRole, string> = {
-  mastermind: 'Ready to break the request into schedule, budget, and checklist.',
-  workhorse: 'Ready to complete each assigned step.',
-  devils_advocate: 'Ready to check for real issues and safety risks.',
-};
-
-const EMPTY_APPROVED: Required<ApprovedOutputs> = {
-  schedule: [],
-  budget: [],
-  checklist: [],
-};
-
-function ScreenFallback(): React.JSX.Element {
+function ViewFallback(): React.JSX.Element {
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="mx-auto max-w-xl rounded-2xl border border-stone-200 bg-white p-8 text-center text-sm font-medium text-stone-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200"
-    >
-      Loading view...
+    <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-slate-300">
+      Loading workspace module...
     </div>
   );
 }
 
-/** Root 3-screen application coordinating brief input, live agent debate, and approval. */
+/** Root FestFlow dashboard controller coordinating 2-stage planning and feature views. */
 export function App(): React.JSX.Element {
-  const [input, setInput] = useState<EventInput>(SAMPLE_EVENTS[0].input);
-  const [engineConfig, setEngineConfig] = useState<EngineConfig>({
+  const initialBrief = FEST_PRESETS[0].brief;
+  const [activeSection, setActiveSection] = useState<NavSectionId>('overview');
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [brief, setBrief] = useState<FestBrief>(initialBrief);
+  const [planState, setPlanState] = useState<FestPlanState>(() =>
+    buildInitialPlanState(initialBrief)
+  );
+  const [pipelineConfig, setPipelineConfig] = useState<PipelineConfig>({
     mode: 'demo_backup',
     provider: 'gemini',
     model: 'gemini-2.5-flash',
-    simulateMaxRoundsHit: false,
   });
-  const [configOpen, setConfigOpen] = useState(false);
-  const [savedPlans, setSavedPlans] = useState<SavedEventPlan[]>(() =>
-    loadSavedPlans()
-  );
-  const [currentPlanId, setCurrentPlanId] = useState<string>('');
-
-  const [screen, setScreen] = useState<Screen>('start');
+  const [plannerStatus, setPlannerStatus] = useState<PipelineStageStatus>('done');
+  const [coordinatorStatus, setCoordinatorStatus] = useState<PipelineStageStatus>('done');
+  const [events, setEvents] = useState<PipelineEvent[]>([]);
   const [isRunning, setIsRunning] = useState(false);
-  const [isFinalApproved, setIsFinalApproved] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [lastAction, setLastAction] = useState<
-    { type: 'full' } | { type: 'revision'; stepId: PlanStepId; comment: string }
-  >({ type: 'full' });
-
-  const [activeAgent, setActiveAgent] = useState<AgentRole | null>(null);
-  const [agentMessages, setAgentMessages] =
-    useState<Record<AgentRole, string>>(INITIAL_MESSAGES);
-  const [steps, setSteps] = useState<StepProgress[]>([]);
-  const [events, setEvents] = useState<EngineEvent[]>([]);
-  const [mistakes, setMistakes] = useState<MistakeLogEntry[]>([]);
-  const [plan, setPlan] = useState<MastermindOutput>({ steps: [] });
-  const [approved, setApproved] = useState<Required<ApprovedOutputs>>(EMPTY_APPROVED);
-  const [flaggedSteps, setFlaggedSteps] = useState<PlanStepId[]>([]);
-  const [checkedTasks, setCheckedTasks] = useState<Record<number, boolean>>({});
-  const [usedBackupFallback, setUsedBackupFallback] = useState(false);
-  const [health, setHealth] = useState<HealthScoreState>({
-    score: 0,
-    delta: 0,
-    reason: 'Waiting to start',
-  });
-
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    let active = true;
+    let mounted = true;
     fetch('/api/agent')
       .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          data: {
-            configured?: boolean;
-            defaultProvider?: 'gemini' | 'openai';
-          } | null
-        ) => {
-          if (!active || !data?.configured || !data.defaultProvider) return;
-          const provider = data.defaultProvider;
-          setEngineConfig((prev) => ({
-            ...prev,
-            mode: 'server_live',
-            provider,
-            model: provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini',
-          }));
-        }
-      )
+      .then((data: { configured?: boolean; defaultProvider?: 'gemini' | 'openai' } | null) => {
+        if (!mounted || !data?.configured || !data.defaultProvider) return;
+        const provider = data.defaultProvider;
+        setPipelineConfig({
+          mode: 'server_live',
+          provider,
+          model: provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini',
+        });
+      })
       .catch(() => {
-        // Stay on offline demo backup when /api/agent is unavailable
+        // Offline / static preview safely keeps Demo Mode active
       });
     return () => {
-      active = false;
+      mounted = false;
+      abortRef.current?.abort();
     };
   }, []);
 
-  const persistIfApproved = useCallback(
-    (overrides?: {
-      isFinalApproved?: boolean;
-      checkedTasks?: Record<number, boolean>;
-      approved?: Required<ApprovedOutputs>;
-    }): void => {
-      const finalApproved = overrides?.isFinalApproved ?? isFinalApproved;
-      if (!finalApproved || !currentPlanId) return;
-      const updated = upsertSavedPlan({
-        id: currentPlanId,
-        savedAt: new Date().toISOString(),
-        input,
-        plan,
-        approved: overrides?.approved ?? approved,
-        flaggedSteps,
-        mistakes,
-        events,
-        health,
-        checkedTasks: overrides?.checkedTasks ?? checkedTasks,
-        engineMode: usedBackupFallback ? 'demo_backup' : engineConfig.mode,
-        isFinalApproved: true,
-      });
-      setSavedPlans(updated);
+  const handleRunPipeline = useCallback(
+    async (briefOverride?: FestBrief): Promise<void> => {
+      const targetBrief = briefOverride ?? brief;
+      abortRef.current?.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+
+      setErrorMsg(null);
+      setIsRunning(true);
+      setPlannerStatus('running');
+      setCoordinatorStatus('idle');
+      setEvents([]);
+
+      try {
+        const result = await runFestPipeline(
+          targetBrief,
+          pipelineConfig,
+          (ev) => {
+            setEvents((prev) => [...prev, ev]);
+            if (ev.stage === 'planner') setPlannerStatus(ev.status);
+            if (ev.stage === 'coordinator') setCoordinatorStatus(ev.status);
+          },
+          ctrl.signal
+        );
+        setPlanState(result);
+        setPlannerStatus('done');
+        setCoordinatorStatus('done');
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setPlannerStatus('error');
+        setErrorMsg(toErrorMessage(err, 'Unable to run FestFlow pipeline.'));
+      } finally {
+        setIsRunning(false);
+      }
     },
-    [
-      approved,
-      checkedTasks,
-      currentPlanId,
-      engineConfig.mode,
-      events,
-      flaggedSteps,
-      health,
-      input,
-      isFinalApproved,
-      mistakes,
-      plan,
-      usedBackupFallback,
-    ]
+    [brief, pipelineConfig]
   );
 
-  const handleEngineEvent = useCallback((ev: EngineEvent): void => {
-    setEvents((prev) => [...prev, ev]);
-
-    if (
-      ev.agent === 'mastermind' ||
-      ev.agent === 'workhorse' ||
-      ev.agent === 'devils_advocate'
-    ) {
-      setActiveAgent(ev.status === 'waiting' ? null : ev.agent);
-      setAgentMessages((prev) => ({
-        ...prev,
-        [ev.agent]: ev.message,
-      }));
-    } else if (ev.agent === 'code_checks') {
-      setActiveAgent('devils_advocate');
-      setAgentMessages((prev) => ({
-        ...prev,
-        devils_advocate: ev.message,
-      }));
-    } else if (ev.status === 'waiting') {
-      setActiveAgent(null);
-    }
+  const handleUpdateBrief = useCallback((next: FestBrief): void => {
+    setBrief(next);
+    setPlanState((prev) => ({ ...prev, brief: next }));
   }, []);
 
-  const executeRun = async (configOverride?: EngineConfig): Promise<void> => {
-    const activeConfig = configOverride ?? engineConfig;
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    setCurrentPlanId(`plan-${Date.now()}`);
-    setErrorMsg(null);
-    setLastAction({ type: 'full' });
-    setScreen('working');
-    setIsRunning(true);
-    setIsFinalApproved(false);
-    setUsedBackupFallback(activeConfig.mode === 'demo_backup');
-    setCheckedTasks({});
-    setActiveAgent(null);
-    setAgentMessages(INITIAL_MESSAGES);
-    setSteps([]);
-    setEvents([]);
-    setMistakes([]);
-    setApproved(EMPTY_APPROVED);
-    setFlaggedSteps([]);
-    setHealth({ score: 0, delta: 0, reason: 'Starting agent trio...' });
-
-    try {
-      const result = await runEngineWorkflow(
-        input,
-        activeConfig,
-        {
-          onEvent: handleEngineEvent,
-          onStepsProgress: (nextSteps) => setSteps(nextSteps),
-          onMistakesChange: (nextMistakes) => setMistakes(nextMistakes),
-          onApprovedPartial: (partial) =>
-            setApproved({
-              schedule: partial.schedule ?? [],
-              budget: partial.budget ?? [],
-              checklist: partial.checklist ?? [],
-            }),
-          onHealthChange: (nextHealth) => setHealth(nextHealth),
-        },
-        controller.signal
-      );
-
-      setPlan(result.plan);
-      setApproved(result.approved);
-      setFlaggedSteps(result.flaggedSteps);
-      setMistakes(result.mistakes);
-      setHealth(result.health);
-      setUsedBackupFallback(result.usedBackupFallback);
-      setActiveAgent(null);
-      setIsRunning(false);
-      setScreen('result');
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        setIsRunning(false);
-        setActiveAgent(null);
-        setScreen('start');
-        return;
-      }
-      setIsRunning(false);
-      setActiveAgent(null);
-      setErrorMsg(toErrorMessage(err, 'Engine run failed.'));
-      setScreen('start');
-    }
-  };
-
-  const executeRevision = async (
-    stepId: PlanStepId,
-    comment: string,
-    configOverride?: EngineConfig
-  ): Promise<void> => {
-    const activeConfig = configOverride ?? engineConfig;
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    setErrorMsg(null);
-    setLastAction({ type: 'revision', stepId, comment });
-    setScreen('working');
-    setIsRunning(true);
-    setIsFinalApproved(false);
-
-    setEvents((prev) => [
+  const handleCyclePermission = useCallback((id: string): void => {
+    const order: PermissionStatus[] = ['pending', 'submitted', 'approved'];
+    setPlanState((prev) => ({
       ...prev,
-      {
-        agent: 'human',
-        step: stepId,
-        round: 0,
-        status: 'rework',
-        message: `Requested revision on ${stepId}: "${comment}"`,
-        time: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-        }),
-      },
-    ]);
-
-    try {
-      const result = await runRevisionWorkflow(
-        {
-          input,
-          config: activeConfig,
-          plan,
-          currentApproved: approved,
-          currentMistakes: mistakes,
-          currentFlagged: flaggedSteps,
-          stepId,
-          comment,
-        },
-        {
-          onEvent: handleEngineEvent,
-          onStepsProgress: (nextSteps) => setSteps(nextSteps),
-          onMistakesChange: (nextMistakes) => setMistakes(nextMistakes),
-          onApprovedPartial: (partial) =>
-            setApproved({
-              schedule: partial.schedule ?? approved.schedule,
-              budget: partial.budget ?? approved.budget,
-              checklist: partial.checklist ?? approved.checklist,
-            }),
-          onHealthChange: (nextHealth) => setHealth(nextHealth),
-        },
-        controller.signal
-      );
-
-      setApproved(result.approved);
-      setFlaggedSteps(result.flaggedSteps);
-      setMistakes(result.mistakes);
-      setHealth(result.health);
-      setUsedBackupFallback(result.usedBackupFallback);
-      setActiveAgent(null);
-      setIsRunning(false);
-      setScreen('result');
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        setIsRunning(false);
-        setActiveAgent(null);
-        setScreen('result');
-        return;
-      }
-      setIsRunning(false);
-      setActiveAgent(null);
-      setErrorMsg(toErrorMessage(err, 'Revision run failed.'));
-      setScreen('result');
-    }
-  };
-
-  const handleRetry = (): void => {
-    if (lastAction.type === 'revision') {
-      void executeRevision(lastAction.stepId, lastAction.comment);
-    } else {
-      void executeRun();
-    }
-  };
-
-  const handleUseBackupAndRetry = (): void => {
-    const backupConfig: EngineConfig = { ...engineConfig, mode: 'demo_backup' };
-    setEngineConfig(backupConfig);
-    if (lastAction.type === 'revision') {
-      void executeRevision(lastAction.stepId, lastAction.comment, backupConfig);
-    } else {
-      void executeRun(backupConfig);
-    }
-  };
-
-  const handleAbort = useCallback((): void => {
-    abortRef.current?.abort();
+      permissions: prev.permissions.map((p) =>
+        p.id === id
+          ? { ...p, status: order[(order.indexOf(p.status) + 1) % order.length] }
+          : p
+      ),
+    }));
   }, []);
 
-  const handleApprove = useCallback((): void => {
-    setIsFinalApproved(true);
-    persistIfApproved({ isFinalApproved: true });
-  }, [persistIfApproved]);
+  const handleCycleSlotStatus = useCallback((id: string): void => {
+    const order: RunSlotStatus[] = ['upcoming', 'live', 'done'];
+    setPlanState((prev) => ({
+      ...prev,
+      runSheet: prev.runSheet.map((s) =>
+        s.id === id
+          ? { ...s, status: order[(order.indexOf(s.status) + 1) % order.length] }
+          : s
+      ),
+    }));
+  }, []);
 
-  const handleToggleTask = useCallback(
-    (idx: number): void => {
-      const next = { ...checkedTasks, [idx]: !checkedTasks[idx] };
-      setCheckedTasks(next);
-      persistIfApproved({ checkedTasks: next });
-    },
-    [checkedTasks, persistIfApproved]
-  );
+  const handleSetLiveSlot = useCallback((id: string): void => {
+    setPlanState((prev) => ({
+      ...prev,
+      runSheet: prev.runSheet.map((s) => ({
+        ...s,
+        status: s.id === id ? 'live' : s.status === 'live' ? 'done' : s.status,
+      })),
+    }));
+  }, []);
 
-  const handleUpdateApproved = useCallback(
-    (nextApproved: Required<ApprovedOutputs>): void => {
-      setApproved(nextApproved);
-      persistIfApproved({ approved: nextApproved });
-    },
-    [persistIfApproved]
-  );
+  const handleAddSlot = useCallback((slot: Omit<RunSheetSlot, 'id' | 'status'>): void => {
+    setPlanState((prev) => ({
+      ...prev,
+      runSheet: [
+        ...prev.runSheet,
+        { ...slot, id: `slot-${Date.now()}`, status: 'upcoming' },
+      ],
+    }));
+  }, []);
 
-  const handleApplyWhatIfScale = useCallback(
-    (nextGuests: number, nextBudget: number, scaledBudget: BudgetItem[]): void => {
-      setInput((prev) => ({
+  const handleCycleVolunteerStatus = useCallback((id: string): void => {
+    const order: VolunteerStatus[] = ['assigned', 'active', 'completed'];
+    setPlanState((prev) => ({
+      ...prev,
+      volunteerTeams: prev.volunteerTeams.map((v) =>
+        v.id === id
+          ? { ...v, status: order[(order.indexOf(v.status) + 1) % order.length] }
+          : v
+      ),
+    }));
+  }, []);
+
+  const handleAddVolunteer = useCallback(
+    (item: Omit<VolunteerAssignment, 'id' | 'status'>): void => {
+      setPlanState((prev) => ({
         ...prev,
-        guests: nextGuests,
-        budget: nextBudget,
-      }));
-      setApproved((prev) => ({
-        ...prev,
-        budget: scaledBudget,
+        volunteerTeams: [
+          ...prev.volunteerTeams,
+          { ...item, id: `vol-${Date.now()}`, status: 'assigned' },
+        ],
       }));
     },
     []
   );
 
-  const handleOpenSaved = useCallback((saved: SavedEventPlan): void => {
-    setCurrentPlanId(saved.id);
-    setInput(saved.input);
-    setPlan(saved.plan);
-    setApproved(saved.approved);
-    setFlaggedSteps(saved.flaggedSteps);
-    setMistakes(saved.mistakes);
-    setEvents(saved.events);
-    setHealth(saved.health);
-    setCheckedTasks(saved.checkedTasks ?? {});
-    setUsedBackupFallback(saved.engineMode === 'demo_backup');
-    setIsFinalApproved(saved.isFinalApproved);
-    setErrorMsg(null);
-    setScreen('result');
+  const handleCycleSponsorStatus = useCallback((id: string): void => {
+    const order: SponsorStatus[] = ['pledged', 'confirmed', 'paid'];
+    setPlanState((prev) => ({
+      ...prev,
+      sponsors: prev.sponsors.map((sp) =>
+        sp.id === id
+          ? { ...sp, status: order[(order.indexOf(sp.status) + 1) % order.length] }
+          : sp
+      ),
+    }));
   }, []);
 
-  const handleDeleteSaved = useCallback((id: string): void => {
-    setSavedPlans(deleteSavedPlan(id));
+  const handleAddSponsor = useCallback((deal: Omit<SponsorDeal, 'id'>): void => {
+    setPlanState((prev) => ({
+      ...prev,
+      sponsors: [...prev.sponsors, { ...deal, id: `sp-${Date.now()}` }],
+    }));
   }, []);
 
-  const handlePlanAnother = useCallback((): void => {
-    abortRef.current?.abort();
-    setIsRunning(false);
-    setIsFinalApproved(false);
-    setErrorMsg(null);
-    setScreen('start');
-  }, []);
+  const est = useMemo(
+    () =>
+      estimateRegistrations({
+        category: brief.category,
+        campusReach: brief.campusReach,
+        ticketPriceInr: brief.ticketPriceInr,
+        teamSizeAvg: brief.teamSizeAvg,
+        expectedFootfall: brief.expectedFootfall,
+      }),
+    [brief]
+  );
+
+  const toggleMode = useCallback((): void => {
+    const nextMode: EngineMode =
+      pipelineConfig.mode === 'demo_backup' ? 'server_live' : 'demo_backup';
+    setPipelineConfig((prev) => ({ ...prev, mode: nextMode }));
+  }, [pipelineConfig.mode]);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#FAF9F6] text-stone-900 dark:bg-stone-950 dark:text-stone-100">
+    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-zinc-950 dark:text-slate-50">
       <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-orange-600 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white"
+        href="#festflow-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-indigo-600 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white"
       >
-        Skip to main content
+        Skip to workspace content
       </a>
 
-      <header className="border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+      <SidebarNav
+        activeSection={activeSection}
+        mobileOpen={mobileOpen}
+        engineMode={pipelineConfig.mode}
+        counts={{
+          runSheet: planState.runSheet.length,
+          volunteers: planState.volunteerTeams.length,
+          sponsors: planState.sponsors.length,
+          estimatedRegistrations: est.estimatedRegistrations,
+        }}
+        onSelectSection={setActiveSection}
+        onCloseMobile={() => setMobileOpen(false)}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900 sm:px-6">
           <div className="flex items-center gap-3">
-            <span
-              className="h-3 w-3 rounded-full bg-orange-600 dark:bg-orange-400"
-              aria-hidden="true"
-            />
-            <h1 className="text-base font-extrabold tracking-tight text-stone-900 dark:text-stone-100">
-              Event Manager
-            </h1>
-            <span className="hidden text-xs font-medium text-stone-600 dark:text-stone-300 sm:inline">
-              The Agent Trio
-            </span>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+              className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 dark:border-zinc-700 dark:text-slate-200 dark:hover:bg-zinc-800 lg:hidden"
+            >
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <div>
+              <h1 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
+                {brief.festName}
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {brief.collegeName} · {brief.date}
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <nav
-              aria-label="Workflow steps"
-              className="hidden items-center gap-2 text-xs font-semibold text-stone-600 dark:text-stone-300 md:flex"
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleMode}
+              className="rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-slate-200 dark:hover:bg-zinc-700"
             >
-              <span
-                className={
-                  screen === 'start' ? 'text-orange-700 dark:text-orange-400' : ''
-                }
-              >
-                1. Brief
-              </span>
-              <span aria-hidden="true">/</span>
-              <span
-                className={
-                  screen === 'working' ? 'text-orange-700 dark:text-orange-400' : ''
-                }
-              >
-                2. Working
-              </span>
-              <span aria-hidden="true">/</span>
-              <span
-                className={
-                  screen === 'result' ? 'text-orange-700 dark:text-orange-400' : ''
-                }
-              >
-                3. Result
-              </span>
-            </nav>
+              {pipelineConfig.mode === 'demo_backup' ? 'Mode: Demo' : 'Mode: Live AI'}
+            </button>
 
             <Suspense
               fallback={
                 <span
                   aria-hidden="true"
-                  className="inline-block min-h-[38px] min-w-[100px] rounded-xl border border-stone-200 bg-stone-50 dark:border-stone-800 dark:bg-stone-900"
+                  className="inline-block min-h-[38px] min-w-[100px] rounded-xl border border-slate-200 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-900"
                 />
               }
             >
               <ThemeToggle />
             </Suspense>
+          </div>
+        </header>
 
-            <button
-              type="button"
-              onClick={() => setConfigOpen(true)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-800 transition hover:border-stone-400 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600 dark:hover:bg-stone-800"
+        <main id="festflow-main" className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+          {errorMsg && (
+            <div
+              role="alert"
+              className="mb-5 flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
             >
-              <SlidersHorizontal
-                className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400"
-                aria-hidden="true"
-              />
-              <span>
-                {engineConfig.mode === 'demo_backup'
-                  ? 'Demo Mode (Backup)'
-                  : `Live AI (${engineConfig.provider})`}
-              </span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className="sr-only" aria-live="polite">
-        {screen === 'working' && activeAgent
-          ? `${activeAgent} is working. Plan Health Score ${health.score} out of 100.`
-          : screen === 'result'
-            ? `Event plan ready. Health score ${health.score} out of 100.`
-            : ''}
-      </div>
-
-      <main
-        id="main-content"
-        tabIndex={-1}
-        className="mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8"
-      >
-        {errorMsg && (
-          <div
-            role="alert"
-            className="mx-auto mb-6 flex max-w-2xl flex-col justify-between gap-3 rounded-2xl border border-orange-300 bg-orange-50 p-4 text-sm text-orange-950 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-100 sm:flex-row sm:items-center"
-          >
-            <div className="flex items-start gap-2.5">
-              <AlertCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-orange-600 dark:text-orange-400"
-                aria-hidden="true"
-              />
-              <span>{errorMsg}</span>
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {errorMsg}
             </div>
-            <div className="flex shrink-0 flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={handleRetry}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-700"
-              >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                Retry
-              </button>
-              {engineConfig.mode === 'server_live' && (
-                <button
-                  type="button"
-                  onClick={handleUseBackupAndRetry}
-                  className="inline-flex min-h-[36px] items-center rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:hover:bg-stone-800"
-                >
-                  Use Offline Backup
-                </button>
-              )}
-            </div>
-          </div>
-        )}
+          )}
 
-        <div key={screen} className="animate-screen-enter">
-          {screen === 'start' && (
-            <StartScreen
-              input={input}
-              engineMode={engineConfig.mode}
-              savedPlans={savedPlans}
-              onChange={setInput}
-              onStart={() => void executeRun()}
-              onOpenSaved={handleOpenSaved}
-              onDeleteSaved={handleDeleteSaved}
+          {activeSection === 'overview' && (
+            <OverviewView
+              brief={brief}
+              planState={planState}
+              plannerStatus={plannerStatus}
+              coordinatorStatus={coordinatorStatus}
+              events={events}
+              isRunning={isRunning}
+              onUpdateBrief={handleUpdateBrief}
+              onRunPipeline={handleRunPipeline}
+              onCyclePermission={handleCyclePermission}
+              onNavigate={setActiveSection}
             />
           )}
 
-          {screen === 'working' && (
-            <Suspense fallback={<ScreenFallback />}>
-              <WorkingScreen
-                input={input}
-                engineMode={engineConfig.mode}
-                activeAgent={activeAgent}
-                agentMessages={agentMessages}
-                steps={steps}
-                events={events}
-                health={health}
-                isRunning={isRunning}
-                onAbort={handleAbort}
+          <Suspense fallback={<ViewFallback />}>
+            {activeSection === 'run_sheet' && (
+              <RunSheetView
+                brief={brief}
+                slots={planState.runSheet}
+                volunteers={planState.volunteerTeams}
+                onCycleSlotStatus={handleCycleSlotStatus}
+                onSetLiveSlot={handleSetLiveSlot}
+                onAddSlot={handleAddSlot}
               />
-            </Suspense>
-          )}
-
-          {screen === 'result' && (
-            <Suspense fallback={<ScreenFallback />}>
-              <ResultScreen
-                input={input}
-                engineMode={usedBackupFallback ? 'demo_backup' : engineConfig.mode}
-                approved={approved}
-                flaggedSteps={flaggedSteps}
-                mistakes={mistakes}
-                events={events}
-                health={health}
-                checkedTasks={checkedTasks}
-                isFinalApproved={isFinalApproved}
-                onToggleTask={handleToggleTask}
-                onUpdateApproved={handleUpdateApproved}
-                onApplyWhatIfScale={handleApplyWhatIfScale}
-                onApprove={handleApprove}
-                onRequestRevision={(stepId, comment) =>
-                  void executeRevision(stepId, comment)
-                }
-                onPlanAnother={handlePlanAnother}
+            )}
+            {activeSection === 'volunteers' && (
+              <VolunteerBoardView
+                volunteers={planState.volunteerTeams}
+                briefingNotes={planState.briefingNotes}
+                venues={brief.venues}
+                onCycleStatus={handleCycleVolunteerStatus}
+                onAddVolunteer={handleAddVolunteer}
               />
-            </Suspense>
-          )}
-        </div>
-      </main>
-
-      {configOpen && (
-        <Suspense fallback={null}>
-          <AgentConfigModal
-            open={configOpen}
-            config={engineConfig}
-            onClose={() => setConfigOpen(false)}
-            onChange={setEngineConfig}
-          />
-        </Suspense>
-      )}
+            )}
+            {activeSection === 'sponsors' && (
+              <SponsorTrackerView
+                sponsors={planState.sponsors}
+                budgetInr={brief.budgetInr}
+                onCycleStatus={handleCycleSponsorStatus}
+                onAddSponsor={handleAddSponsor}
+              />
+            )}
+            {activeSection === 'estimator' && (
+              <RegistrationEstimatorView
+                brief={brief}
+                currentVolunteersCount={planState.volunteerTeams.length}
+                onUpdateBrief={handleUpdateBrief}
+              />
+            )}
+            {activeSection === 'prompts' && <PromptsExportView planState={planState} />}
+          </Suspense>
+        </main>
+      </div>
     </div>
   );
 }

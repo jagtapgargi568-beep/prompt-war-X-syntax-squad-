@@ -180,7 +180,8 @@ export async function runFestPipeline(
   onEvent({
     stage: 'critic',
     status: 'running',
-    message: "Independent Critic (T=0.65) auditing for venue clashes, missing NOCs & staffing gaps...",
+    message:
+      'Independent Critic (T=0.65) auditing for venue clashes, missing NOCs & staffing gaps...',
     time: timestampNow(),
   });
 
@@ -265,10 +266,18 @@ export async function replanOnFestChange(
     });
   }
 
-  if (lower.includes('auditorium') || lower.includes('venue') || lower.includes('cancel')) {
+  if (
+    lower.includes('auditorium') ||
+    lower.includes('venue') ||
+    lower.includes('cancel')
+  ) {
     const removed = nextBrief.venues[0] || 'Main Auditorium';
     const backupVenue = nextBrief.venues[1] || 'Seminar Complex Hall B';
-    nextBrief.venues = [backupVenue, ...nextBrief.venues.slice(1).filter((v) => v !== backupVenue), 'Campus Open Quad'];
+    nextBrief.venues = [
+      backupVenue,
+      ...nextBrief.venues.slice(1).filter((v) => v !== backupVenue),
+      'Campus Open Quad',
+    ];
     changeNotes.push({
       id: `replan-venue-${Date.now()}`,
       stage: 'planner',

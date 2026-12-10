@@ -135,7 +135,9 @@ async function callProviderWithZod<T>(
         promptToSend = `${userPrompt}\n\nPrevious reply was not valid JSON. Reply with valid JSON only.`;
         continue;
       }
-      throw err instanceof Error ? err : new ProviderError(provider, 'Invalid JSON output.');
+      throw err instanceof Error
+        ? err
+        : new ProviderError(provider, 'Invalid JSON output.');
     }
   }
 
@@ -154,7 +156,8 @@ export async function callFestAgentJson<T>(
 ): Promise<T> {
   const temperature = options?.temperature ?? 0.25;
   const basePrimary = config.provider;
-  const baseBackup: 'gemini' | 'openai' = basePrimary === 'gemini' ? 'openai' : 'gemini';
+  const baseBackup: 'gemini' | 'openai' =
+    basePrimary === 'gemini' ? 'openai' : 'gemini';
   const primary = options?.preferAlternateProvider ? baseBackup : basePrimary;
   const backup: 'gemini' | 'openai' = primary === 'gemini' ? 'openai' : 'gemini';
   const primaryModel =

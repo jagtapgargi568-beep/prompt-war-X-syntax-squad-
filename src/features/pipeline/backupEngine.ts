@@ -428,7 +428,8 @@ export function auditAndAutoRepairPlan(
   const unstaffed = findUnstaffedRunSlots(slotsWithId, volsWithId);
   if (unstaffed.length > 0) {
     const targetSlot =
-      nextPlanner.runSheet.find((s) => s.title === unstaffed[0]) ?? nextPlanner.runSheet[0];
+      nextPlanner.runSheet.find((s) => s.title === unstaffed[0]) ??
+      nextPlanner.runSheet[0];
     nextCoordinator.volunteerTeams.push({
       memberName: 'Rhea Deshpande',
       role: 'Backup Floor & Ops Support',
@@ -488,9 +489,11 @@ export function auditAndAutoRepairPlan(
       id: 'rev-workshop-wifi',
       stage: 'coordinator',
       severity: 'minor',
-      critique: 'Concurrent SDK/API installs during Lab Track can saturate campus Wi-Fi.',
+      critique:
+        'Concurrent SDK/API installs during Lab Track can saturate campus Wi-Fi.',
       beforeSummary: 'Attendees download toolchains live during Session 1',
-      afterSummary: 'IT Cell whitelisted Wi-Fi + pre-session setup guide emailed 24h prior',
+      afterSummary:
+        'IT Cell whitelisted Wi-Fi + pre-session setup guide emailed 24h prior',
       resolved: true,
     });
   }

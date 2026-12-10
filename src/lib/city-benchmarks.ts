@@ -79,14 +79,17 @@ export function assessCityBudget(
 ): CityBudgetAssessment {
   const city = CITY_BENCHMARKS[cityId];
   const mult = CATEGORY_MULT[brief.category];
-  const venueCostInr = Math.round(city.auditoriumBaseInr * Math.max(1, brief.venues.length * 0.65));
+  const venueCostInr = Math.round(
+    city.auditoriumBaseInr * Math.max(1, brief.venues.length * 0.65)
+  );
   const cateringCostInr = Math.round(
     brief.expectedFootfall * city.cateringPerHeadInr * mult.meals
   );
   const avCostInr = Math.round(city.avStageInr * mult.av);
   const guardCount = Math.max(3, Math.ceil(brief.expectedFootfall / 180));
   const securityCostInr = guardCount * city.securityPerGuardInr;
-  const estimatedBaselineInr = venueCostInr + cateringCostInr + avCostInr + securityCostInr;
+  const estimatedBaselineInr =
+    venueCostInr + cateringCostInr + avCostInr + securityCostInr;
   const gapInr = Math.max(0, estimatedBaselineInr - brief.budgetInr);
 
   return {

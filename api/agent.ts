@@ -88,7 +88,10 @@ async function forwardOpenAI(
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    return { status: 503, body: { error: 'OPENAI_API_KEY is not configured on the server.' } };
+    return {
+      status: 503,
+      body: { error: 'OPENAI_API_KEY is not configured on the server.' },
+    };
   }
 
   const upstream = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -124,7 +127,10 @@ async function forwardGemini(
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return { status: 503, body: { error: 'GEMINI_API_KEY is not configured on the server.' } };
+    return {
+      status: 503,
+      body: { error: 'GEMINI_API_KEY is not configured on the server.' },
+    };
   }
 
   const chosenModel = reqData.model || DEFAULT_GEMINI_MODEL;
@@ -155,7 +161,10 @@ async function forwardGemini(
   const data = (await upstream.json()) as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
   };
-  return { status: 200, body: { text: data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '' } };
+  return {
+    status: 200,
+    body: { text: data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '' },
+  };
 }
 
 /** Handles GET health check and POST AI completion requests. */
@@ -182,7 +191,9 @@ export default async function handler(req: IncomingReq, res: ServerRes): Promise
   const rate = await agentRateLimiter.checkDistributed(extractClientIp(req));
   if (!rate.allowed) {
     res.setHeader?.('Retry-After', String(rate.retryAfterSeconds));
-    sendJson(res, 429, { error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.` });
+    sendJson(res, 429, {
+      error: `Rate limit exceeded. Retry in ${rate.retryAfterSeconds}s.`,
+    });
     return;
   }
 

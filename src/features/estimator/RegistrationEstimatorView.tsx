@@ -1,5 +1,12 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Building2, Calculator, Ticket, UserCheck, Users } from 'lucide-react';
+import {
+  AlertTriangle,
+  Building2,
+  Calculator,
+  Ticket,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import {
   assessCityBudget,
   CITY_BENCHMARKS,
@@ -22,7 +29,13 @@ const CATEGORIES: FestEventCategory[] = [
   'cultural_fest',
 ];
 
-const CITIES: CampusCityId[] = ['pune', 'bengaluru', 'mumbai', 'delhi_ncr', 'hyderabad'];
+const CITIES: CampusCityId[] = [
+  'pune',
+  'bengaluru',
+  'mumbai',
+  'delhi_ncr',
+  'hyderabad',
+];
 
 /** Deterministic Registration Count Estimator & City Cost Benchmarking by event category and campus hub. */
 export function RegistrationEstimatorView({
@@ -44,7 +57,10 @@ export function RegistrationEstimatorView({
     [brief]
   );
 
-  const cityAssessment = useMemo(() => assessCityBudget(cityId, brief), [cityId, brief]);
+  const cityAssessment = useMemo(
+    () => assessCityBudget(cityId, brief),
+    [cityId, brief]
+  );
   const volunteerDelta = currentVolunteersCount - estimate.recommendedVolunteers;
 
   return (
@@ -54,7 +70,8 @@ export function RegistrationEstimatorView({
           Registration Estimator &amp; City Benchmarks
         </h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Turnout projections plus grounded campus venue, catering, AV, and security cost baselines across Indian college cities.
+          Turnout projections plus grounded campus venue, catering, AV, and security
+          cost baselines across Indian college cities.
         </p>
       </div>
 
@@ -90,7 +107,10 @@ export function RegistrationEstimatorView({
               htmlFor="est-city"
               className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300"
             >
-              <Building2 className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+              <Building2
+                className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400"
+                aria-hidden="true"
+              />
               Campus City Cost Benchmark
             </label>
             <select
@@ -213,7 +233,8 @@ export function RegistrationEstimatorView({
                 {estimate.estimatedRegistrations}
               </p>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                ~{estimate.conversionRatePct}% reach conversion · {estimate.estimatedTeams} team(s)
+                ~{estimate.conversionRatePct}% reach conversion ·{' '}
+                {estimate.estimatedTeams} team(s)
               </p>
             </div>
 
@@ -226,13 +247,17 @@ export function RegistrationEstimatorView({
                 {estimate.expectedCheckIns}
               </p>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-                {estimate.showUpRatePct}% historical show-up · Prep {estimate.foodAndSwagBuffer} swag kits
+                {estimate.showUpRatePct}% historical show-up · Prep{' '}
+                {estimate.foodAndSwagBuffer} swag kits
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+                <Users
+                  className="h-4 w-4 text-indigo-600 dark:text-indigo-400"
+                  aria-hidden="true"
+                />
                 Recommended Volunteers
               </div>
               <p className="mt-1 font-mono text-2xl font-bold text-slate-900 dark:text-slate-50">
@@ -248,7 +273,10 @@ export function RegistrationEstimatorView({
 
             <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
               <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                <Calculator className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+                <Calculator
+                  className="h-4 w-4 text-teal-600 dark:text-teal-400"
+                  aria-hidden="true"
+                />
                 Projected Ticket Revenue
               </div>
               <p className="mt-1 font-mono text-2xl font-bold text-slate-900 dark:text-slate-50">
@@ -274,7 +302,9 @@ export function RegistrationEstimatorView({
 
             <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-zinc-950">
-                <dt className="text-slate-500 dark:text-slate-400">Auditorium / Labs</dt>
+                <dt className="text-slate-500 dark:text-slate-400">
+                  Auditorium / Labs
+                </dt>
                 <dd className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                   ₹{cityAssessment.venueCostInr.toLocaleString('en-IN')}
                 </dd>
@@ -303,8 +333,8 @@ export function RegistrationEstimatorView({
               <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
                 <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Current budget (₹{brief.budgetInr.toLocaleString('en-IN')}) is ₹
-                {cityAssessment.gapInr.toLocaleString('en-IN')} below {cityAssessment.city.label}{' '}
-                baseline — close the gap via Sponsor deals.
+                {cityAssessment.gapInr.toLocaleString('en-IN')} below{' '}
+                {cityAssessment.city.label} baseline — close the gap via Sponsor deals.
               </p>
             )}
           </section>

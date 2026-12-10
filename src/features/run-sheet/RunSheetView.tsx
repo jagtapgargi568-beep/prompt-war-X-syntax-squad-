@@ -17,7 +17,7 @@ import type {
   RunSlotStatus,
   VolunteerAssignment,
 } from '../pipeline/types';
-import { buildGoogleCalendarUrl, downloadFestIcs } from './exportRunSheet';
+import { buildGoogleCalendarUrl, downloadFestIcs } from './shareAndCalendar';
 
 interface RunSheetViewProps {
   brief: FestBrief;
